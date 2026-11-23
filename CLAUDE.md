@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0074). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0075). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -381,6 +381,8 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   o sininho sozinho era 57%. Migração 0055 criou os índices (sininho 259 → 0 linhas por consulta). Medir: `wrangler d1 info uniflow`
   e `wrangler d1 insights uniflow --sort-by reads`. **Tabela nova = índice nas colunas do WHERE/ORDER BY desde o início**, e contadores
   do menu só no carregamento + tempo real (não a cada navegação).
+- **Estudo de 23/11/2026** (`/saude-cloudflare`): tráfego ~12 mil chamadas/dia (ok); D1 1,54 M linhas lidas/dia (31%), 64% delas
+  da fila de duplicatas do GLPI lida inteira a cada minuto (`glpi_dup_auto` ligado, sem índice) → migração 0075 (índice parcial).
 
 ## Estado / pendências conhecidas
 - Tudo acima está em produção. Ainda **sem uso real confirmado pelo Luiz**: limpeza de duplicatas em massa de feriados, cargos/departamentos

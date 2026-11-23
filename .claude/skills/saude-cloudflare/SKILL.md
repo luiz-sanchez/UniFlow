@@ -56,4 +56,9 @@ Responda em português do Brasil e em linguagem simples. Nada aqui altera produ�
 - **Portal do Professor**: sem tempo real e sem sininho de propósito (muitos usuários).
 - **Leituras**: tabela nova sem índice é o caso clássico (ver CLAUDE.md "Desempenho do banco"); a lista de duplicatas do
   GLPI agora é consultada só pelos chamados da fila (`skipLookup` em `glpiSync.js`).
+- **Fila de duplicatas do GLPI** (23/11/2026): com `glpi_dup_auto` ligado, o cron de 1 min lia `glpi_duplicate_tickets`
+  inteira (`WHERE resolve_state IS NULL`, sem índice) ≈ 1 M linhas/dia (64% das leituras). Migração 0075 = índice parcial
+  das pendentes. A leitura de `events` do mesmo laço (~150 mil/dia) continua.
+- **Amostra curta do tail**: o `wrangler tail` demora a conectar; com `timeout 60` às vezes só pega ~6 s (a abertura do app
+  num PC) e a projeção por dia sai inflada. Use 150 s e confira o "em X min" do resumo.
 - **Troca de JWT_SECRET** derruba todas as sessões de uma vez: qualquer caminho que reaja a 401 vira tráfego em massa.
