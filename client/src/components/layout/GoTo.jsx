@@ -25,7 +25,7 @@ const PAGES = [
   ['Incidentes nos laboratórios', '/incidentes-laboratorios', 'incidents', 'defeito fluxos'],
   ['Vistoria de laboratórios', '/vistorias', 'incidents', 'checklist tablet inspeção fluxos'],
   ['Impressoras', '/impressoras', 'printers', 'ip driver'],
-  ['Estoque de insumos', '/estoque-insumos', 'printers', 'toner cilindro tinta impressoras'],
+  ['Estoque de insumos', '/estoque-insumos', 'supplies', 'toner cilindro tinta impressoras'],
   ['Empréstimos', '/emprestimo-equipamentos', 'loans', 'equipamentos chromebook projetor'],
   ['Pedidos de Chromebook', '/pedidos-chromebook', 'loans', 'professores empréstimos'],
   ['Empresas e filiais', '/empresas', 'companies', 'cnpj endereço'],

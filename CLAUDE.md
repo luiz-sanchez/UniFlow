@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0076). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0077). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -112,7 +112,7 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
 ## Permissões (cargos × departamentos) — decisões do Luiz
 - **Cargos configuráveis** (tabela `roles`, Admin → aba Cargos): por módulo `none|view|edit` + escopo `all|department`.
   Módulos em `server/src/lib/permissions.js` (`MODULES`): boards, agenda, metrics, team, tickets, kb, gestao, approvals,
-  purchases, printers, loans, companies, incidents, teacher, inventory, **vault, vlans**. **Cofre e VLANs pelo cargo** (18/11/2026, pedido do Luiz: "configurar os cargos a enxergar todas as telas"): portão na própria rota (`secretGate` em `routes/vault.js`, fora do `RESOURCE_MODULE`); ver = consultar/copiar senha, editar = cadastrar; a lista pessoal `vault_access` continua e dá "editar" nos dois (vence o teto do departamento, `EXISTS` no `loadAccess`); Auditor = none (só pela lista); Admin continua só Super Admin. Teste: `secret-roles-e2e.mjs`. **Módulo novo = migração que dá o nível dele aos cargos existentes**
+  purchases, printers, **supplies**, loans, companies, incidents, teacher, inventory, **vault, vlans**. **Estoque de insumos = módulo `supplies`** (02/12/2026, migração 0077, pedido do Luiz: o responsável administra, colaboradores e analistas só trocam): portão na rota `printerSupplies.js` (fora do `RESOURCE_MODULE`); ver = consultar + registrar TROCA, editar = entrada/ajuste/transferência/cadastro/ordem; cargo novo **Responsável de Impressoras** (`role-impressoras` = Analista + printers/supplies edit); Super Admin e Gestor editam, Professor none, resto view; depto com printers none ganhou supplies none; `GET /printer-supplies/printers` lista as impressoras pra troca (quem não vê Impressoras). **Cofre e VLANs pelo cargo** (18/11/2026, pedido do Luiz: "configurar os cargos a enxergar todas as telas"): portão na própria rota (`secretGate` em `routes/vault.js`, fora do `RESOURCE_MODULE`); ver = consultar/copiar senha, editar = cadastrar; a lista pessoal `vault_access` continua e dá "editar" nos dois (vence o teto do departamento, `EXISTS` no `loadAccess`); Auditor = none (só pela lista); Admin continua só Super Admin. Teste: `secret-roles-e2e.mjs`. **Módulo novo = migração que dá o nível dele aos cargos existentes**
   (`json_set` em `roles.permissions`, ver 0054) — sem isso ninguém além do Super Admin enxerga. Cargos iniciais: Super Admin, Gestor, Analista, Colaborador, Auditor.
   Quem já existia virou Analista (mesmo acesso de antes); **quem entra novo recebe o cargo padrão** (Admin → Cargos → 🚪
   "Tornar este o cargo padrão"; `app_settings.default_role_id`, nunca Super Admin/Auditor; gravado em `users.role_id` no 1º login

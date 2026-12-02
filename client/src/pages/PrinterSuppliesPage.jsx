@@ -7,7 +7,7 @@ import { useSortableSensors, sortableAccessibility, useSerialSave } from '../uti
 import api from '../services/api'
 import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { useAuthStore } from '../store/authStore'
-import { canEdit as canEditModule } from '../utils/permissions'
+import { canEdit as canEditModule, canView } from '../utils/permissions'
 import { confirmDialog, alertDialog } from '../store/dialogStore'
 import { exportPrinterSuppliesXlsx } from '../utils/exports'
 import ExportXlsxButton from '../components/common/ExportXlsxButton'
@@ -390,10 +390,12 @@ export default function PrinterSuppliesPage() {
   const [editing, setEditing] = useState(null) // null | {} | supply
   const [moving, setMoving] = useState(null) // { supply, kind }
   const [history, setHistory] = useState(null) // supply
-  const writable = canEditModule(user, 'printers')
+  // Módulo próprio (02/12/2026): "editar" administra o estoque; "ver" só registra troca
+  const writable = canEditModule(user, 'supplies')
+  const canSwap = canView(user, 'supplies') && user?.system_role !== 'auditor'
 
   const load = () => api.get('/printer-supplies').then(r => setSupplies(r.data || [])).catch(() => setSupplies(prev => prev || []))
-  useEffect(() => { load(); api.get('/printers').then(r => setPrinters(r.data || [])).catch(() => {}) }, [])
+  useEffect(() => { load(); api.get('/printer-supplies/printers').then(r => setPrinters(r.data || [])).catch(() => {}) }, [])
   useLiveRefresh(['printer-supplies'], () => load())
 
   const knownModels = useMemo(() => [...new Set(printers.map(p => p.model.replace(/\s+/g, ' ').trim()))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [printers])
@@ -458,7 +460,7 @@ export default function PrinterSuppliesPage() {
           <p className={s.sub}>Saldo de toner, cilindro e tinta por prédio. Cada troca fica ligada à impressora e dá a previsão de quando acaba.</p>
         </div>
         <div className={s.headerActions}>
-          <Link className="btn btn-ghost" to={`/impressoras/${location}`}><LineIcon name="chevronLeft" size={15} /> Impressoras</Link>
+          {canView(user, 'printers') && <Link className="btn btn-ghost" to={`/impressoras/${location}`}><LineIcon name="chevronLeft" size={15} /> Impressoras</Link>}
           <ExportXlsxButton onExport={() => exportPrinterSuppliesXlsx()} />
           {writable && <button className="btn btn-primary" onClick={() => setEditing({})}><LineIcon name="plus" size={15} /> Novo insumo</button>}
         </div>
@@ -552,18 +554,18 @@ export default function PrinterSuppliesPage() {
                       </td>
                       <td className={s.actionsCell}>
                         <div className={s.actions}>
-                          {writable && <>
-                            {st.quantity ? (
-                              <button type="button" className={s.actBtn} onClick={() => setMoving({ supply: sp, kind: 'troca' })} title="Registrar a troca numa impressora">
-                                <LineIcon name="refresh" size={14} /> Trocar
-                              </button>
-                            ) : (
-                              <span className={s.noStock} title="Não há este insumo neste prédio: registre uma entrada">Sem saldo</span>
-                            )}
+                          {canSwap && (st.quantity ? (
+                            <button type="button" className={s.actBtn} onClick={() => setMoving({ supply: sp, kind: 'troca' })} title="Registrar a troca numa impressora">
+                              <LineIcon name="refresh" size={14} /> Trocar
+                            </button>
+                          ) : (
+                            <span className={s.noStock} title={writable ? 'Não há este insumo neste prédio: registre uma entrada' : 'Não há este insumo neste prédio: avise o responsável pelas impressoras'}>Sem saldo</span>
+                          ))}
+                          {writable && (
                             <button type="button" className={`${s.actBtn} ${!st.quantity ? s.actBtnMain : ''}`} onClick={() => setMoving({ supply: sp, kind: 'entrada' })} title="Compra ou recebimento">
                               <LineIcon name="plus" size={14} /> Entrada
                             </button>
-                          </>}
+                          )}
                           <RowMenu name={sp.name} items={[
                             writable && { label: 'Transferir para outro prédio', icon: 'transfer', disabled: !st.quantity, onClick: () => setMoving({ supply: sp, kind: 'transferencia' }) },
                             writable && { label: 'Ajustar saldo', hint: 'Depois de uma contagem', icon: 'sliders', onClick: () => setMoving({ supply: sp, kind: 'ajuste' }) },

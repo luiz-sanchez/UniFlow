@@ -23,6 +23,9 @@ export const MODULES = [
   { key: 'approvals', label: 'Aprovações', hint: 'Pedidos de aprovação' },
   { key: 'purchases', label: 'Solicitações de Compra', hint: 'Compras por mês' },
   { key: 'printers', label: 'Impressoras', hint: 'Cadastro e drivers' },
+  // Estoque de insumos (02/12/2026): "ver" já REGISTRA TROCA (o dia a dia de
+  // quem atende); "editar" administra o estoque. Portão na própria rota.
+  { key: 'supplies', label: 'Estoque de insumos', hint: 'Ver = consultar e registrar trocas; Editar = entradas, ajustes, transferências e cadastro' },
   { key: 'loans', label: 'Empréstimo de Equipamentos', hint: 'Empréstimos, inventário e grade de salas' },
   { key: 'companies', label: 'Empresas, Parceiros e Links', hint: 'Filiais, parceiros e links de internet' },
   { key: 'incidents', label: 'Incidentes Laboratórios', hint: 'Defeitos, sinistros e ocorrências nos laboratórios' },
@@ -63,7 +66,8 @@ const RESOURCE_MODULE = {
   approvals: 'approvals',
   'purchase-requests': 'purchases',
   printers: 'printers',
-  'printer-supplies': 'printers', // Impressoras → Estoque de insumos
+  // 'printer-supplies' (Estoque de insumos) fica FORA: módulo `supplies`, portão na
+  // rota (routes/printerSupplies.js) — "ver" pode registrar troca, coisa que o portão daqui barraria.
   'equipment-loans': 'loans',
   'equipment-inventory': 'loans',
   'room-schedule': 'loans',

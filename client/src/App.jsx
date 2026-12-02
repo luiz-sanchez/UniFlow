@@ -120,7 +120,7 @@ export default function App() {
           <Route path="impressoras" element={<Navigate to="/impressoras/sede" replace />} />
           <Route path="impressoras/:location" element={<RequireModule module="printers"><PrintersPage /></RequireModule>} />
           <Route path="estoque-insumos" element={<Navigate to="/estoque-insumos/sede" replace />} />
-          <Route path="estoque-insumos/:location" element={<RequireModule module="printers"><PrinterSuppliesPage /></RequireModule>} />
+          <Route path="estoque-insumos/:location" element={<RequireModule module="supplies"><PrinterSuppliesPage /></RequireModule>} />
           <Route path="emprestimo-equipamentos" element={<Navigate to="/emprestimo-equipamentos/sede" replace />} />
           <Route path="pedidos-chromebook" element={<RequireModule module="loans"><ChromebookRequestsPage /></RequireModule>} />
           <Route path="emprestimo-equipamentos/:building" element={<RequireModule module="loans"><EquipmentLoansPage /></RequireModule>} />

@@ -316,7 +316,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
   // Só ao abrir e quando o estoque muda (não a cada navegação — economiza leitura).
   const [suppliesLow, setSuppliesLow] = useState(0)
   useEffect(() => {
-    if (!canView(user, 'printers')) return
+    if (!canView(user, 'supplies')) return
     api.get('/printer-supplies/low').then(r => setSuppliesLow(Object.values(r.data || {}).reduce((a, n) => a + n, 0))).catch(() => {})
   }, [user?.id, liveTick.supplies])
 
@@ -596,12 +596,12 @@ export default function Sidebar({ mobileOpen, onClose }) {
           )}
           </>
           )}
-          {can('printers') && (
+          {(can('printers') || can('supplies')) && (
           <>
           <button
             type="button"
             className={`${s.navGroupHeader} ${printersActive ? s.active : ''}`}
-            onClick={() => showLabels ? setPrintersOpen(o => !o) : navigate('/impressoras/sede')}
+            onClick={() => showLabels ? setPrintersOpen(o => !o) : navigate(can('printers') ? '/impressoras/sede' : '/estoque-insumos/sede')}
             aria-expanded={showLabels ? printersOpen : undefined}
             aria-label={showLabels ? undefined : 'Impressoras'}
           >
@@ -615,6 +615,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
           </button>
           {showLabels && printersOpen && (
             <div className={s.navSubList}>
+              {can('printers') && <>
               <NavLink to="/impressoras/sede" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
                 <span>SEDE</span>
               </NavLink>
@@ -630,10 +631,13 @@ export default function Sidebar({ mobileOpen, onClose }) {
               <NavLink to="/impressoras/clinicas" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
                 <span>CLÍNICAS</span>
               </NavLink>
+              </>}
+              {can('supplies') && (
               <NavLink to="/estoque-insumos/sede" className={() => `${s.navSubItem} ${suppliesActive ? s.active : ''}`}>
                 <span>Estoque de insumos</span>
                 {!!suppliesLow && <span className={s.navCount} title="Itens no estoque mínimo ou abaixo">{suppliesLow}</span>}
               </NavLink>
+              )}
             </div>
           )}
           </>

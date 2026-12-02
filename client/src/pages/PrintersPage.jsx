@@ -16,6 +16,7 @@ import { defaultDepartment } from '../store/departmentStore'
 import { safeHref } from '../utils/safeHref'
 import PrinterSupplyHistory from '../components/common/PrinterSupplyHistory'
 import LineIcon from '../components/common/LineIcon'
+import { canView } from '../utils/permissions'
 import { useSortableSensors, sortableAccessibility, useSerialSave, refocusMoveButton } from '../utils/sortableA11y'
 
 // Mesmo teto aplicado no servidor — 95 MB, o máximo seguro dentro do limite
@@ -180,7 +181,7 @@ export default function PrintersPage() {
   useEffect(() => { load() }, [])
   // Insumos de cada impressora (pelo modelo em "Serve em" do catálogo do Estoque)
   const [supplies, setSupplies] = useState([])
-  const loadSupplies = () => api.get('/printer-supplies').then(r => setSupplies(r.data || [])).catch(() => {})
+  const loadSupplies = () => canView(user, 'supplies') && api.get('/printer-supplies').then(r => setSupplies(r.data || [])).catch(() => {})
   useEffect(() => { loadSupplies() }, [])
   useLiveRefresh(['printer-supplies'], () => loadSupplies())
   const norm = v => String(v || '').trim().toLowerCase()
@@ -263,7 +264,7 @@ export default function PrintersPage() {
           </p>
         </div>
         <div className={s.headerActions}>
-          <Link className="btn btn-ghost" to={`/estoque-insumos/${locationTab}`}><LineIcon name="list" size={15} /> Estoque de insumos</Link>
+          {canView(user, 'supplies') && <Link className="btn btn-ghost" to={`/estoque-insumos/${locationTab === 'g5' ? 'sede' : locationTab}`}><LineIcon name="list" size={15} /> Estoque de insumos</Link>}
           {user?.system_role === 'super_admin' && (
             <button className="btn btn-primary" onClick={() => setEditing({})}><LineIcon name="plus" size={15} /> Nova impressora</button>
           )}

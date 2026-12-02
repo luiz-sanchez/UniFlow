@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { v4 as uuid } from 'uuid'
 import { auth } from '../middleware/auth.js'
+import { accessOf, levelOf } from '../lib/permissions.js'
 
 // Impressoras → Estoque de insumos (toner, cilindro, tinta...). Saldo POR PRÉDIO
 // (mesmos locais das impressoras) + histórico: entrada, troca na impressora,
@@ -14,6 +15,32 @@ import { auth } from '../middleware/auth.js'
 // histórico é lido por índice, com limite.
 const app = new Hono()
 app.use('*', auth)
+
+// Portão do módulo `supplies` (02/12/2026, pedido do Luiz): o responsável pelas
+// impressoras ADMINISTRA (cargo com "editar"); colaboradores e analistas só
+// REGISTRAM TROCA ("ver"). O Auditor já é barrado em toda escrita pelo worker.js.
+// O histórico de uma impressora (tela Impressoras) vale também pra quem vê Impressoras.
+app.use('*', async (c, next) => {
+  const access = await accessOf(c)
+  const level = levelOf(access, 'supplies')
+  const isRead = ['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)
+  if (isRead && c.req.path.includes('/printer-supplies/printer/') && levelOf(access, 'printers') !== 'none') return next()
+  if (level === 'none') return c.json({ error: 'Seu cargo não tem acesso ao Estoque de insumos.' }, 403)
+  if (isRead || level === 'edit') return next()
+  // "ver": só a troca (POST /:id/movements com kind = troca)
+  if (c.req.method === 'POST' && /\/printer-supplies\/[^/]+\/movements$/.test(c.req.path)) {
+    let kind
+    try { kind = (await c.req.raw.clone().json())?.kind } catch { /* sem corpo */ }
+    if (kind === 'troca') return next()
+  }
+  return c.json({ error: 'Seu cargo só registra trocas. Entradas, ajustes, transferências e cadastro ficam com o responsável pelas impressoras.' }, 403)
+})
+
+// GET /printers — impressoras pra escolher na troca (quem só tem o Estoque
+// pode não ter acesso à tela Impressoras)
+app.get('/printers', async c => c.json(await c.get('db').prepare(
+  'SELECT id, model, department, location, ip FROM printers ORDER BY location, order_index, model',
+).all()))
 
 // G5 usa o estoque da SEDE (migração 0076): impressora do G5 troca insumo da SEDE.
 export const LOCATIONS = ['sede', 'adm', 'centro', 'clinicas']

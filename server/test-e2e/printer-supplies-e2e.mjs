@@ -16,6 +16,12 @@ let ok = true
 const expect = (name, got, want) => { const pass = got === want; ok &&= pass; console.log(`${pass ? 'OK   ' : 'FALHA'}  ${name}  (${JSON.stringify(got)}${pass ? '' : ', esperado ' + JSON.stringify(want)})`) }
 const qty = (s, loc) => s?.stocks?.[loc]?.quantity
 
+// Cargos (0077): o "ti" vira Responsável de Impressoras (administra o estoque);
+// Analista e Colaborador só registram troca.
+const sql = (s, args = []) => fetch(BASE + '/__mock/sql', { method: 'POST', body: JSON.stringify({ sql: s, args }) }).then(x => x.json())
+await sql("UPDATE users SET role_id = 'role-impressoras' WHERE id = 'd-ti-ana'")
+T.ana2 = await tok('d-rh-ana') // Analista do RH (departamento sem teto)
+
 // Impressoras de verdade pra registrar as trocas
 const pSede = (await call('admin', 'POST', '/api/printers', { location: 'sede', model: 'RICOH SP377SFNwX', ip: '10.0.0.5' })).j
 const pAdm = (await call('admin', 'POST', '/api/printers', { location: 'adm', model: 'RICOH SP377SFNwX' })).j
@@ -32,6 +38,13 @@ expect('Colaborador (Impressoras=view) vê o estoque', (await call('colab', 'GET
 expect('Colaborador não cadastra', (await call('colab', 'POST', '/api/printer-supplies', { name: 'x', type: 'toner' })).s, 403)
 expect('Auditor não movimenta', (await call('aud', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'entrada', location: 'sede', quantity: 1 })).s, 403)
 
+// ── Permissões do Estoque (módulo `supplies`, 0077) ──────────────────────
+const roles = (await call('admin', 'GET', '/api/admin/roles')).j
+const lvl = (id) => (roles?.roles || roles || []).find?.(r => r.id === id)?.permissions?.supplies
+expect('cargo "Responsável de Impressoras" existe e administra', lvl('role-impressoras'), 'edit')
+expect('Analista e Colaborador: só "ver" (registrar troca)', `${lvl('role-analista')}/${lvl('role-colaborador')}`, 'view/view')
+expect('Colaborador vê a lista de impressoras pra troca', (await call('colab', 'GET', '/api/printer-supplies/printers')).s, 200)
+
 // ── Menu: itens no mínimo ou abaixo ──────────────────────────────────────
 r = await call('ti', 'GET', '/api/printer-supplies/low')
 expect('sem saldo: SEDE e ADM no mínimo (aviso do menu)', `${r.j?.sede}/${r.j?.adm}/${r.j?.g5}`, '1/1/undefined')
@@ -41,6 +54,15 @@ r = await call('ti', 'POST', `/api/printer-supplies/${toner.id}/movements`, { ki
 expect('entrada de 5 na SEDE', qty(r.j, 'sede'), 5)
 r = await call('ti', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'troca', location: 'sede', quantity: 1, printer_id: pSede.id, happened_at: '2026-10-01T09:30' })
 expect('troca na impressora da SEDE: saldo 4', qty(r.j, 'sede'), 4)
+r = await call('colab', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'troca', location: 'sede', quantity: 1, printer_id: pSede.id, happened_at: '2026-10-01T09:40' })
+expect('Colaborador registra troca', `${r.s}|${qty(r.j, 'sede')}`, '200|3')
+r = await call('ti', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'entrada', location: 'sede', quantity: 1 })
+expect('(responsável repõe o que o colaborador trocou)', qty(r.j, 'sede'), 4)
+expect('Colaborador não dá entrada', (await call('colab', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'entrada', location: 'sede', quantity: 1 })).s, 403)
+expect('Analista não ajusta saldo', (await call('ana2', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'ajuste', location: 'sede', quantity: 9 })).s, 403)
+expect('Analista não transfere', (await call('ana2', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'transferencia', location: 'sede', to_location: 'adm', quantity: 1 })).s, 403)
+expect('Analista não edita o insumo', (await call('ana2', 'PUT', `/api/printer-supplies/${toner.id}`, { name: 'x' })).s, 403)
+expect('Analista não muda a ordem', (await call('ana2', 'PUT', '/api/printer-supplies/reorder', { ids: [toner.id] })).s, 403)
 expect('troca sem impressora recusada', (await call('ti', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'troca', location: 'sede', quantity: 1 })).s, 400)
 expect('troca com impressora de outro prédio recusada', (await call('ti', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'troca', location: 'sede', quantity: 1, printer_id: pAdm.id })).s, 400)
 expect('troca maior que o saldo recusada', (await call('ti', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 'troca', location: 'sede', quantity: 99, printer_id: pSede.id })).s, 400)
@@ -55,18 +77,18 @@ await call('ti', 'POST', `/api/printer-supplies/${toner.id}/movements`, { kind: 
 
 // ── Histórico, consumo e menu de novo ────────────────────────────────────
 r = await call('ti', 'GET', `/api/printer-supplies/${toner.id}/movements?location=sede`)
-expect('histórico da SEDE: entrada, troca, transf., troca', (r.j || []).map(m => m.kind).sort().join(','), 'entrada,transferencia_saida,troca,troca')
-expect('...cada movimento guarda o saldo depois', (r.j || []).find(m => m.kind === 'entrada')?.balance_after, 5)
+expect('histórico da SEDE: 2 entradas, 3 trocas, transf.', (r.j || []).map(m => m.kind).sort().join(','), 'entrada,entrada,transferencia_saida,troca,troca,troca')
+expect('...cada movimento guarda o saldo depois', (r.j || []).find(m => m.kind === 'entrada' && m.note === 'NF 123')?.balance_after, 5)
 expect('...troca mostra a impressora', (r.j || []).find(m => m.kind === 'troca')?.printer_model, 'RICOH SP377SFNwX')
 r = await call('ti', 'GET', '/api/printer-supplies')
 const t2 = (r.j || []).find(s => s.id === toner.id)
-expect('consumo dos últimos 90 dias por prédio (trocas)', `${t2?.usage90?.sede}/${t2?.usage90?.adm}`, '2/1')
+expect('consumo dos últimos 90 dias por prédio (trocas)', `${t2?.usage90?.sede}/${t2?.usage90?.adm}`, '3/1')
 r = await call('ti', 'GET', `/api/printer-supplies/printer/${pSede.id}`)
-expect('histórico da impressora: 2 trocas', (r.j || []).length, 2)
+expect('histórico da impressora: 3 trocas', (r.j || []).length, 3)
 r = await call('ti', 'GET', '/api/printer-supplies/low')
 expect('menu: SEDE com 1 (no mínimo 2), ADM ok', `${r.j?.sede}/${r.j?.adm}`, '1/undefined')
 r = await call('admin', 'GET', '/api/printer-supplies/export')
-expect('exportação traz itens e movimentos', `${r.j?.supplies?.length}/${r.j?.movements?.length}`, '1/7')
+expect('exportação traz itens e movimentos', `${r.j?.supplies?.length}/${r.j?.movements?.length}`, '1/9')
 
 // ── Duas pessoas tirando o ÚLTIMO item ao mesmo tempo ────────────────────
 const drum = (await call('ti', 'POST', '/api/printer-supplies', { name: 'Cilindro teste', type: 'cilindro' })).j
@@ -105,7 +127,7 @@ expect('Analista não apaga do catálogo', (await call('ti', 'DELETE', `/api/pri
 r = await call('admin', 'DELETE', `/api/printer-supplies/${toner.id}`)
 expect('Super Admin: item com histórico só é desativado', r.j?.deactivated, true)
 expect('...e some da lista', ((await call('ti', 'GET', '/api/printer-supplies')).j || []).some(s => s.id === toner.id), false)
-expect('...mas o histórico continua na exportação (8 do toner + 2 do cilindro)', (await call('admin', 'GET', '/api/printer-supplies/export')).j?.movements?.length, 10)
+expect('...mas o histórico continua na exportação (10 do toner + 2 do cilindro)', (await call('admin', 'GET', '/api/printer-supplies/export')).j?.movements?.length, 12)
 
 // ── G5 usa o estoque da SEDE (migração 0076) ─────────────────────────────
 const pG5 = (await call('admin', 'POST', '/api/printers', { location: 'g5', model: 'Brother MFC-T4500DW' })).j
