@@ -157,3 +157,24 @@
 .linkBtn { border: none; background: none; padding: 4px 0; color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; }
 .linkBtn:hover { text-decoration: underline; }
 .empty .btn { margin-top: 14px; }
+
+/* Ordem manual (02/12/2026): alça ⠿ + ↑ ↓; última troca com data e hora */
+.gripCol { width: 1%; padding-right: 0 !important; white-space: nowrap; }
+.gripCol > * { vertical-align: middle; }
+.dragHandle {
+  width: 28px; height: 28px; display: inline-grid; place-items: center; border: none; background: transparent;
+  color: var(--text-muted); cursor: grab; border-radius: 6px; touch-action: none;
+}
+.dragHandle:hover { background: var(--surface-2); color: var(--text); }
+.dragHandle:active { cursor: grabbing; }
+.moveBtns { display: inline-flex; flex-direction: column; margin-left: 2px; }
+.moveBtn {
+  width: 22px; height: 14px; line-height: 1; font-size: 11px; border: none; background: transparent;
+  color: var(--text-muted); cursor: pointer; border-radius: 4px; padding: 0;
+}
+.moveBtn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.moveBtn:disabled { opacity: .25; cursor: default; }
+.lastSwap { white-space: nowrap; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 768px) {
+  .gripCol { display: none; }
+}

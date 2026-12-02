@@ -1,5 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { DndContext, closestCenter } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useSortableSensors, sortableAccessibility, useSerialSave } from '../utils/sortableA11y'
 import api from '../services/api'
 import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { useAuthStore } from '../store/authStore'
@@ -16,11 +20,27 @@ import s from './PrinterSuppliesPage.module.css'
 // Cada troca fica ligada à impressora (dá o consumo e a previsão de quando
 // acaba). Servidor: server/src/routes/printerSupplies.js.
 
+// G5 usa o estoque da SEDE (02/12/2026): a aba SEDE vale pros dois prédios e a
+// troca numa impressora do G5 sai daqui. /estoque-insumos/g5 cai na SEDE.
 export const SUPPLY_LOCATIONS = [
-  { key: 'sede', label: 'SEDE' }, { key: 'adm', label: 'ADM' }, { key: 'centro', label: 'CENTRO' },
-  { key: 'g5', label: 'G5' }, { key: 'clinicas', label: 'CLÍNICAS' },
+  { key: 'sede', label: 'SEDE + G5' }, { key: 'adm', label: 'ADM' }, { key: 'centro', label: 'CENTRO' },
+  { key: 'clinicas', label: 'CLÍNICAS' },
 ]
 const LOC_LABEL = Object.fromEntries(SUPPLY_LOCATIONS.map(l => [l.key, l.label]))
+const stockLocationOf = printerLocation => (printerLocation === 'g5' ? 'sede' : printerLocation)
+// "02/12 14:30" (ano só se não for o atual) — happened_at já é horário de Brasília
+const shortWhen = v => {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (!m) return null
+  return `${m[3]}/${m[2]}${m[1] !== String(new Date().getFullYear()) ? `/${m[1].slice(2)}` : ''} ${m[4]}:${m[5]}`
+}
+
+// Linha arrastável: só a alça ⠿ inicia o arrasto (os botões da linha continuam clicáveis)
+function SortableRow({ id, disabled, children }) {
+  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id, disabled, attributes: { roleDescription: 'item reordenável' } })
+  const style = { transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1, position: 'relative', zIndex: isDragging ? 2 : undefined }
+  return <tr ref={setNodeRef} style={style}>{children({ ...attributes, ...listeners })}</tr>
+}
 export const SUPPLY_TYPES = {
   toner: 'Toner', cilindro: 'Cilindro / fotocondutor', tinta: 'Tinta (garrafa)', cartucho: 'Cartucho',
   fusor: 'Fusor', residuo: 'Caixa de resíduo', kit: 'Kit de manutenção', outro: 'Outro',
@@ -221,7 +241,7 @@ const MOVE_TITLES = { entrada: 'Entrada no estoque', troca: 'Troca na impressora
 
 function MovementModal({ supply, location, kind, printers, onClose, onSaved }) {
   const current = supply.stocks?.[location]?.quantity || 0
-  const here = printers.filter(p => p.location === location)
+  const here = printers.filter(p => stockLocationOf(p.location) === location)
   const norm = m => String(m || '').replace(/\s+/g, ' ').trim().toLowerCase()
   const fits = p => supply.models.some(m => norm(m) === norm(p.model))
   const compatible = here.filter(fits)
@@ -247,7 +267,7 @@ function MovementModal({ supply, location, kind, printers, onClose, onSaved }) {
       onSaved(data)
     } catch (e) { setError(e.response?.data?.error || 'Erro ao registrar.'); setSaving(false) }
   }
-  const printerLabel = p => `${p.model}${p.department ? ` — ${p.department}` : ''}${p.ip ? ` (${p.ip})` : ''}`
+  const printerLabel = p => `${p.model}${p.department ? ` — ${p.department}` : ''}${p.location === 'g5' ? ' · G5' : ''}${p.ip ? ` (${p.ip})` : ''}`
 
   return (
     <Modal title={MOVE_TITLES[kind]} onClose={onClose} width={520}>
@@ -402,6 +422,25 @@ export default function PrinterSuppliesPage() {
     }
   }, [supplies, location, lowByLoc])
 
+  // Ordem manual (arrastar a alça ⠿ ou ↑ ↓): vale pra todos os prédios. Com busca
+  // ou filtro a lista está pela metade, então a alça some.
+  const canReorder = writable && !search.trim() && !typeFilter && !onlyLow
+  const sensors = useSortableSensors()
+  const saveOrder = useSerialSave(ids => api.put('/printer-supplies/reorder', { ids }))
+  const moveTo = async (oldIndex, newIndex) => {
+    if (oldIndex === -1 || newIndex < 0 || newIndex >= filtered.length || oldIndex === newIndex) return
+    const reordered = arrayMove(filtered, oldIndex, newIndex)
+    const shown = new Set(filtered.map(sp => sp.id))
+    let k = 0
+    const full = supplies.map(sp => (shown.has(sp.id) ? reordered[k++] : sp)) // os escondidos ficam onde estavam
+    setSupplies(full)
+    try { await saveOrder(full.map(sp => sp.id)) } catch { load() }
+  }
+  const handleDragEnd = ({ active, over }) => {
+    if (!over || active.id === over.id) return
+    moveTo(filtered.findIndex(sp => sp.id === active.id), filtered.findIndex(sp => sp.id === over.id))
+  }
+
   const upsert = sp => setSupplies(prev => (prev || []).some(x => x.id === sp.id) ? prev.map(x => (x.id === sp.id ? sp : x)) : [...(prev || []), sp])
   const remove = async sp => {
     if (!(await confirmDialog(`Remover "${sp.name}" do catálogo? Se já tiver histórico, ele é só desativado (o histórico fica).`, { title: 'Remover insumo' }))) return
@@ -467,17 +506,33 @@ export default function PrinterSuppliesPage() {
       ) : (
         <div className={s.tableCard}>
           <div className={s.tableWrap}>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}
+              accessibility={sortableAccessibility(filtered, sp => sp.name)}>
+            <SortableContext items={filtered.map(sp => sp.id)} strategy={verticalListSortingStrategy}>
             <table className={s.table}>
               <thead>
-                <tr><th>Insumo</th><th>Tipo</th><th>Serve em</th><th className={s.num}>Saldo</th><th className={s.num}>Mínimo</th><th className={s.num}>Consumo/mês</th><th className={s.num}>Dura</th><th className={s.actionsCol}><span className="sr-only">Ações</span></th></tr>
+                <tr>{canReorder && <th className={s.gripCol}><span className="sr-only">Ordem</span></th>}<th>Insumo</th><th>Tipo</th><th>Serve em</th><th className={s.num}>Saldo</th><th className={s.num}>Mínimo</th><th className={s.num}>Consumo/mês</th><th className={s.num}>Dura</th><th className={s.num}>Última troca</th><th className={s.actionsCol}><span className="sr-only">Ações</span></th></tr>
               </thead>
               <tbody>
-                {filtered.map(sp => {
+                {filtered.map((sp, i) => {
                   const st = sp.stocks[location]
                   const low = isLow(sp, location)
                   const f = forecast(sp, location)
+                  const last = sp.lastSwap?.[location]
                   return (
-                    <tr key={sp.id}>
+                    <SortableRow key={sp.id} id={sp.id} disabled={!canReorder}>
+                    {handleProps => <>
+                      {canReorder && (
+                        <td className={s.gripCol}>
+                          <button type="button" className={s.dragHandle} title="Arrastar para mudar a ordem" aria-label={`Mudar a ordem de ${sp.name}`} {...handleProps}>
+                            <LineIcon name="grip" size={16} />
+                          </button>
+                          <span className={s.moveBtns}>
+                            <button type="button" className={s.moveBtn} disabled={i === 0} onClick={() => moveTo(i, i - 1)} aria-label={`Subir ${sp.name}`} title="Subir">↑</button>
+                            <button type="button" className={s.moveBtn} disabled={i === filtered.length - 1} onClick={() => moveTo(i, i + 1)} aria-label={`Descer ${sp.name}`} title="Descer">↓</button>
+                          </span>
+                        </td>
+                      )}
                       <td className={s.supplyCell}>
                         <div className={s.supplyName}><ColorDot color={sp.color} />{sp.name}</div>
                         <div className={s.supplyMeta}>{sp.code && `Cód. ${sp.code}`}</div>
@@ -491,6 +546,9 @@ export default function PrinterSuppliesPage() {
                         {f.months == null ? '—' : f.months < 1
                           ? (d => `~${d} ${d === 1 ? 'dia' : 'dias'}`)(Math.max(1, Math.round(f.months * 30)))
                           : `~${f.months.toFixed(1).replace('.', ',')} ${f.months.toFixed(1) === '1.0' ? 'mês' : 'meses'}`}
+                      </td>
+                      <td className={`${s.num} ${s.lastSwap}`} data-label="Última troca" title={last ? `Última troca: ${fmtWhen(last.at)}${last.printer ? ` em ${last.printer}` : ''}` : 'Nenhuma troca registrada neste prédio'}>
+                        {last ? shortWhen(last.at) : <span className={s.muted}>—</span>}
                       </td>
                       <td className={s.actionsCell}>
                         <div className={s.actions}>
@@ -515,11 +573,14 @@ export default function PrinterSuppliesPage() {
                           ]} />
                         </div>
                       </td>
-                    </tr>
+                    </>}
+                    </SortableRow>
                   )
                 })}
               </tbody>
             </table>
+            </SortableContext>
+            </DndContext>
           </div>
         </div>
       )}

@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0075). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0076). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -221,6 +221,10 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   No histórico, entrada sem fornecedor/NF/valor aparece em âmbar com "Completar".
   **Aba de cada prédio só lista os insumos DELE** (11/11/2026, pedido do Luiz): `isHere` = saldo, mínimo ou troca em 90 dias ali; o resto
   do catálogo fica recolhido ("Mostrar todos"/"Mostrar o catálogo"; a busca procura no catálogo inteiro). Sem "outros prédios: X" na linha.
+  **02/12/2026 (pedido do Luiz, migração 0076)**: coluna **"Última troca"** (data/hora + impressora no `title`; `lastSwap[local]` na
+  lista); **ordem manual** do catálogo (`printer_supplies.sort`, `PUT /reorder`, alça ⠿ + ↑ ↓; some com busca/filtro; vale p/ todos
+  os prédios); **G5 usa o estoque da SEDE** (aba "SEDE + G5"; `LOCATIONS` sem g5; `stockLocationOf` = impressora do G5 troca do
+  estoque da SEDE; saldos somados e histórico do G5 virou SEDE na migração). As IMPRESSORAS continuam com o prédio G5.
   Menu "⋯" (`RowMenu`) é desenhado no `<body>` com posição fixa (dentro de tabela com rolagem era cortado) e sobe se não couber.
 - **Telão PARISFE** (`/parisfe`, pública, sem login — pra TV): 2ª entrada do Vite (`client/parisfe.html` + `src/parisfe/`), fora do app
   React e do pré-cache do PWA (Three.js ~580 KB). Logo UniFECAF em 3D (`logo3d.js`, Three.js + bloom, desenhada do mesmo caminho SVG)

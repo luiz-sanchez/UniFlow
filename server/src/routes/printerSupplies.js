@@ -15,7 +15,9 @@ import { auth } from '../middleware/auth.js'
 const app = new Hono()
 app.use('*', auth)
 
-export const LOCATIONS = ['sede', 'adm', 'centro', 'g5', 'clinicas']
+// G5 usa o estoque da SEDE (migração 0076): impressora do G5 troca insumo da SEDE.
+export const LOCATIONS = ['sede', 'adm', 'centro', 'clinicas']
+export const stockLocationOf = printerLocation => (printerLocation === 'g5' ? 'sede' : printerLocation)
 export const TYPES = ['toner', 'cilindro', 'tinta', 'cartucho', 'fusor', 'residuo', 'kit', 'outro']
 export const COLORS = ['', 'preto', 'ciano', 'magenta', 'amarelo', 'colorido']
 const KINDS = ['entrada', 'troca', 'transferencia', 'ajuste']
@@ -67,12 +69,21 @@ const parseModels = s => { try { const a = JSON.parse(s || '[]'); return Array.i
 // Catálogo + saldo/mínimo por prédio + consumo (trocas) dos últimos 90 dias
 async function listSupplies(db, { includeInactive = false } = {}) {
   const since = new Date(Date.now() - 90 * 86400000).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 10)
-  const [supplies, stock, usage] = await Promise.all([
-    db.prepare(`SELECT * FROM printer_supplies ${includeInactive ? '' : 'WHERE active = 1'} ORDER BY type, name`).all(),
+  const [supplies, stock, usage, lastSwaps] = await Promise.all([
+    db.prepare(`SELECT * FROM printer_supplies ${includeInactive ? '' : 'WHERE active = 1'} ORDER BY sort IS NULL, sort, type, name`).all(),
     db.prepare('SELECT supply_id, location, quantity, min_quantity FROM printer_supply_stock').all(),
     db.prepare("SELECT supply_id, location, -SUM(delta) AS used FROM printer_supply_movements WHERE kind = 'troca' AND happened_at >= ? GROUP BY supply_id, location").all(since),
+    // última troca em cada prédio (data/hora de Brasília + impressora)
+    db.prepare(`SELECT m.supply_id, m.location, m.happened_at, p.model AS printer_model, p.department AS printer_department
+      FROM printer_supply_movements m LEFT JOIN printers p ON p.id = m.printer_id
+      WHERE m.kind = 'troca' AND m.happened_at = (SELECT MAX(happened_at) FROM printer_supply_movements x
+        WHERE x.supply_id = m.supply_id AND x.location = m.location AND x.kind = 'troca')`).all(),
   ])
-  const byId = new Map(supplies.map(s => [s.id, { ...s, models: parseModels(s.models), stocks: {}, usage90: {} }]))
+  const byId = new Map(supplies.map(s => [s.id, { ...s, models: parseModels(s.models), stocks: {}, usage90: {}, lastSwap: {} }]))
+  for (const r of lastSwaps) {
+    const s = byId.get(r.supply_id)
+    if (s) s.lastSwap[r.location] = { at: r.happened_at, printer: r.printer_model ? `${r.printer_model}${r.printer_department ? ` — ${r.printer_department}` : ''}` : null }
+  }
   for (const r of stock) {
     const s = byId.get(r.supply_id)
     if (s) s.stocks[r.location] = { quantity: r.quantity, min_quantity: r.min_quantity }
@@ -128,6 +139,15 @@ app.get('/printer/:printerId', async c => {
   return c.json(rows)
 })
 
+// PUT /reorder { ids: [...] } — ordem do catálogo (arrastar na tela). Vem ANTES
+// de PUT /:id, senão "reorder" vira um :id. Quem edita Impressoras.
+app.put('/reorder', async c => {
+  const { ids } = await c.req.json()
+  if (!Array.isArray(ids) || !ids.length || ids.length > 500 || ids.some(x => typeof x !== 'string')) return c.json({ error: 'Lista inválida' }, 400)
+  await c.get('db').batch(ids.map((id, i) => ({ sql: 'UPDATE printer_supplies SET sort = ? WHERE id = ?', args: [i, id] })))
+  return c.json({ ok: true })
+})
+
 app.post('/', async c => {
   const db = c.get('db')
   const body = await c.req.json()
@@ -137,7 +157,8 @@ app.post('/', async c => {
   if (mins.error) return c.json(mins, 400)
   const id = uuid()
   await db.batch([
-    { sql: 'INSERT INTO printer_supplies (id, name, code, type, color, models, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', args: [id, v.name, v.code, v.type, v.color, v.models, v.notes, c.get('user').id] },
+    // insumo novo entra no fim da lista
+    { sql: 'INSERT INTO printer_supplies (id, name, code, type, color, models, notes, created_by, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort), -1) + 1 FROM printer_supplies))', args: [id, v.name, v.code, v.type, v.color, v.models, v.notes, c.get('user').id] },
     ...LOCATIONS.map(loc => ({ sql: 'INSERT INTO printer_supply_stock (supply_id, location, quantity, min_quantity) VALUES (?, ?, 0, ?)', args: [id, loc, mins[loc] ?? 0] })),
   ])
   return c.json(await one(db, id))
@@ -292,7 +313,7 @@ app.post('/:id/movements', async c => {
   } else if (kind === 'troca') {
     const printer = body.printer_id ? await db.prepare('SELECT id, location FROM printers WHERE id = ?').get(body.printer_id) : null
     if (!printer) return c.json({ error: 'Escolha a impressora em que o insumo foi trocado' }, 400)
-    if (printer.location !== location) return c.json({ error: 'A impressora é de outro prédio — tire o insumo do estoque daquele prédio.' }, 400)
+    if (stockLocationOf(printer.location) !== location) return c.json({ error: 'A impressora é de outro prédio — tire o insumo do estoque daquele prédio.' }, 400)
     if (qty > current) return c.json({ error: `Saldo insuficiente em ${location.toUpperCase()} (tem ${current}).` }, 400)
     ids.push(uuid())
     statements = moveStatements({ id: ids[0], supplyId: supply.id, location, kind, expected: current, delta: -qty, printerId: printer.id, when, note, userId })

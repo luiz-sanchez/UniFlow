@@ -25,8 +25,8 @@ let r = await call('ti', 'POST', '/api/printer-supplies', { name: 'Toner Ricoh S
 expect('Analista (Impressoras=edit) cadastra insumo', r.s, 200)
 const toner = r.j
 expect('...modelos sem repetição', JSON.stringify(toner?.models), '["RICOH SP377SFNwX"]')
-expect('...mínimo por prédio', `${toner?.stocks?.sede?.min_quantity}/${toner?.stocks?.adm?.min_quantity}/${toner?.stocks?.g5?.min_quantity}`, '2/1/0')
-expect('...começa com saldo 0 em todos os prédios', ['sede', 'adm', 'centro', 'g5', 'clinicas'].every(l => qty(toner, l) === 0), true)
+expect('...mínimo por prédio', `${toner?.stocks?.sede?.min_quantity}/${toner?.stocks?.adm?.min_quantity}/${toner?.stocks?.clinicas?.min_quantity}/${toner?.stocks?.g5}`, '2/1/0/undefined')
+expect('...começa com saldo 0 em todos os prédios', ['sede', 'adm', 'centro', 'clinicas'].every(l => qty(toner, l) === 0), true)
 expect('tipo inválido recusado', (await call('ti', 'POST', '/api/printer-supplies', { name: 'x', type: 'xx' })).s, 400)
 expect('Colaborador (Impressoras=view) vê o estoque', (await call('colab', 'GET', '/api/printer-supplies')).s, 200)
 expect('Colaborador não cadastra', (await call('colab', 'POST', '/api/printer-supplies', { name: 'x', type: 'toner' })).s, 403)
@@ -99,13 +99,33 @@ r = await call('ti', 'PATCH', `/api/printer-supplies/movements/${swap.id}`, { no
 expect('troca: só a observação muda', `${r.j?.note}|${r.j?.supplier}`, 'contador 45.210|null')
 
 // ── Editar e excluir ─────────────────────────────────────────────────────
-r = await call('ti', 'PUT', `/api/printer-supplies/${toner.id}`, { name: 'Toner Ricoh SP377 preto (alto rendimento)', minimums: { g5: 1 } })
-expect('edita nome e mínimo do G5', `${r.j?.name}|${r.j?.stocks?.g5?.min_quantity}|${r.j?.stocks?.sede?.min_quantity}`, 'Toner Ricoh SP377 preto (alto rendimento)|1|2')
+r = await call('ti', 'PUT', `/api/printer-supplies/${toner.id}`, { name: 'Toner Ricoh SP377 preto (alto rendimento)', minimums: { clinicas: 1 } })
+expect('edita nome e mínimo das CLÍNICAS', `${r.j?.name}|${r.j?.stocks?.clinicas?.min_quantity}|${r.j?.stocks?.sede?.min_quantity}`, 'Toner Ricoh SP377 preto (alto rendimento)|1|2')
 expect('Analista não apaga do catálogo', (await call('ti', 'DELETE', `/api/printer-supplies/${toner.id}`)).s, 403)
 r = await call('admin', 'DELETE', `/api/printer-supplies/${toner.id}`)
 expect('Super Admin: item com histórico só é desativado', r.j?.deactivated, true)
 expect('...e some da lista', ((await call('ti', 'GET', '/api/printer-supplies')).j || []).some(s => s.id === toner.id), false)
 expect('...mas o histórico continua na exportação (8 do toner + 2 do cilindro)', (await call('admin', 'GET', '/api/printer-supplies/export')).j?.movements?.length, 10)
+
+// ── G5 usa o estoque da SEDE (migração 0076) ─────────────────────────────
+const pG5 = (await call('admin', 'POST', '/api/printers', { location: 'g5', model: 'Brother MFC-T4500DW' })).j
+expect('estoque "G5" não existe mais', (await call('ti', 'POST', `/api/printer-supplies/${drum.id}/movements`, { kind: 'entrada', location: 'g5', quantity: 1 })).s, 400)
+await call('ti', 'POST', `/api/printer-supplies/${drum.id}/movements`, { kind: 'entrada', location: 'sede', quantity: 2 })
+r = await call('ti', 'POST', `/api/printer-supplies/${drum.id}/movements`, { kind: 'troca', location: 'sede', quantity: 1, printer_id: pG5.id, happened_at: '2026-12-31T14:35' })
+expect('troca numa impressora do G5 sai do estoque da SEDE', `${r.s}|${qty(r.j, 'sede')}`, '200|1')
+// ── Última troca com data/hora e impressora ──────────────────────────────
+expect('última troca: data/hora de Brasília', r.j?.lastSwap?.sede?.at, '2026-12-31T14:35')
+expect('...e em qual impressora', r.j?.lastSwap?.sede?.printer, 'Brother MFC-T4500DW')
+expect('...prédio sem troca fica vazio', r.j?.lastSwap?.adm, undefined)
+// ── Ordem manual (arrastar) ──────────────────────────────────────────────
+const ink = (await call('ti', 'POST', '/api/printer-supplies', { name: 'Tinta teste', type: 'tinta' })).j
+let ids = ((await call('ti', 'GET', '/api/printer-supplies')).j || []).map(s => s.id)
+expect('insumo novo entra no fim da lista', ids[ids.length - 1], ink.id)
+expect('Colaborador não muda a ordem', (await call('colab', 'PUT', '/api/printer-supplies/reorder', { ids: [ink.id, drum.id] })).s, 403)
+expect('lista inválida recusada', (await call('ti', 'PUT', '/api/printer-supplies/reorder', { ids: 'x' })).s, 400)
+expect('Analista muda a ordem', (await call('ti', 'PUT', '/api/printer-supplies/reorder', { ids: [ink.id, drum.id] })).s, 200)
+ids = ((await call('ti', 'GET', '/api/printer-supplies')).j || []).map(s => s.id)
+expect('...e a lista volta na ordem nova', ids.join(','), `${ink.id},${drum.id}`)
 
 console.log(ok ? '\nTUDO OK' : '\nHOUVE FALHAS')
 process.exit(ok ? 0 : 1)
