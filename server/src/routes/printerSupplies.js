@@ -96,7 +96,7 @@ const parseModels = s => { try { const a = JSON.parse(s || '[]'); return Array.i
 // Catálogo + saldo/mínimo por prédio + consumo (trocas) dos últimos 90 dias
 async function listSupplies(db, { includeInactive = false } = {}) {
   const since = new Date(Date.now() - 90 * 86400000).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 10)
-  const [supplies, stock, usage, lastSwaps] = await Promise.all([
+  const [supplies, stock, usage, lastSwaps, empties] = await Promise.all([
     db.prepare(`SELECT * FROM printer_supplies ${includeInactive ? '' : 'WHERE active = 1'} ORDER BY sort IS NULL, sort, type, name`).all(),
     db.prepare('SELECT supply_id, location, quantity, min_quantity FROM printer_supply_stock').all(),
     db.prepare("SELECT supply_id, location, -SUM(delta) AS used FROM printer_supply_movements WHERE kind = 'troca' AND happened_at >= ? GROUP BY supply_id, location").all(since),
@@ -105,8 +105,13 @@ async function listSupplies(db, { includeInactive = false } = {}) {
       FROM printer_supply_movements m LEFT JOIN printers p ON p.id = m.printer_id
       WHERE m.kind = 'troca' AND m.happened_at = (SELECT MAX(happened_at) FROM printer_supply_movements x
         WHERE x.supply_id = m.supply_id AND x.location = m.location AND x.kind = 'troca')`).all(),
+    db.prepare('SELECT supply_id, location, quantity FROM printer_supply_empties WHERE quantity <> 0').all(),
   ])
-  const byId = new Map(supplies.map(s => [s.id, { ...s, models: parseModels(s.models), stocks: {}, usage90: {}, lastSwap: {} }]))
+  const byId = new Map(supplies.map(s => [s.id, { ...s, models: parseModels(s.models), stocks: {}, usage90: {}, lastSwap: {}, empties: {} }]))
+  for (const r of empties) {
+    const s = byId.get(r.supply_id)
+    if (s) s.empties[r.location] = r.quantity
+  }
   for (const r of lastSwaps) {
     const s = byId.get(r.supply_id)
     if (s) s.lastSwap[r.location] = { at: r.happened_at, printer: r.printer_model ? `${r.printer_model}${r.printer_department ? ` — ${r.printer_department}` : ''}` : null }
@@ -321,6 +326,69 @@ function moveStatements({ id, supplyId, location, kind, expected, delta, printer
   ]
 }
 
+// ── Vazios (toner/tinta usados guardados na TI) ───────────────────────────
+// A troca soma; recolhido/devolvido/descartado subtrai; ajuste acerta a contagem.
+// `requireId` (troca): só grava se aquele movimento do estoque foi gravado.
+// `expected` (baixa/ajuste): trava otimista como no estoque — mexeram ao mesmo
+// tempo = nada grava (o INSERT do histórico confere o saldo novo).
+const EMPTY_OUT = { recolhido: 'Recolhido pela itprint', devolvido: 'Devolvido ao fornecedor', descartado: 'Descartado (reciclagem)' }
+function emptyStatements({ supplyId, location, kind, delta, movementId = null, when, note, userId, requireId = null, expected = null }) {
+  const id = uuid()
+  const cond = requireId
+    ? { sql: 'EXISTS (SELECT 1 FROM printer_supply_movements WHERE id = ?)', args: [requireId] }
+    : { sql: 'COALESCE((SELECT quantity FROM printer_supply_empties WHERE supply_id = ? AND location = ?), 0) = ?', args: [supplyId, location, expected] }
+  return [
+    { sql: `INSERT INTO printer_supply_empty_moves (id, supply_id, location, kind, delta, balance_after, movement_id, happened_at, note, created_by)
+            SELECT ?, ?, ?, ?, ?, COALESCE((SELECT quantity FROM printer_supply_empties WHERE supply_id = ? AND location = ?), 0) + ?, ?, ?, ?, ?
+            WHERE ${cond.sql}`,
+      args: [id, supplyId, location, kind, delta, supplyId, location, delta, movementId, when, note, userId, ...cond.args] },
+    { sql: `INSERT INTO printer_supply_empties (supply_id, location, quantity) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM printer_supply_empty_moves WHERE id = ?)
+            ON CONFLICT(supply_id, location) DO UPDATE SET quantity = printer_supply_empties.quantity + excluded.quantity, updated_at = datetime('now')`,
+      args: [supplyId, location, delta, id] },
+  ].map(s => ({ ...s, emptyMoveId: id }))
+}
+
+// POST /:id/empties { location, kind: recolhido|devolvido|descartado|ajuste, quantity, happened_at?, note? }
+//   baixa: tira `quantity` vazios (não mais do que tem) · ajuste: `quantity` = contagem real.
+//   Só quem administra o estoque (o portão do topo barra o "ver").
+app.post('/:id/empties', async c => {
+  const db = c.get('db')
+  const supply = await db.prepare('SELECT id FROM printer_supplies WHERE id = ?').get(c.req.param('id'))
+  if (!supply) return c.json({ error: 'Insumo não encontrado' }, 404)
+  const body = await c.req.json()
+  const { kind, location } = body
+  if (!EMPTY_OUT[kind] && kind !== 'ajuste') return c.json({ error: 'Escolha o destino dos vazios' }, 400)
+  if (!LOCATIONS.includes(location)) return c.json({ error: 'Prédio inválido' }, 400)
+  const qty = int(body.quantity)
+  if (!(qty >= (kind === 'ajuste' ? 0 : 1) && qty <= MAX_QTY)) return c.json({ error: 'Quantidade inválida' }, 400)
+  const when = body.happened_at ? String(body.happened_at) : nowBrasilia()
+  if (!validWhen(when)) return c.json({ error: 'Data/hora inválida' }, 400)
+  const current = (await db.prepare('SELECT quantity FROM printer_supply_empties WHERE supply_id = ? AND location = ?').get(supply.id, location))?.quantity ?? 0
+  const delta = kind === 'ajuste' ? qty - current : -qty
+  if (kind !== 'ajuste' && qty > current) return c.json({ error: `Só há ${current} ${current === 1 ? 'vazio' : 'vazios'} deste item aqui.` }, 400)
+  if (delta === 0) return c.json({ error: 'A contagem já é essa — nada a ajustar.' }, 400)
+  const statements = emptyStatements({ supplyId: supply.id, location, kind, delta, when, note: str(body.note, 500), userId: c.get('user').id, expected: current })
+  await db.batch(statements)
+  const ok = await db.prepare('SELECT 1 AS ok FROM printer_supply_empty_moves WHERE id = ?').get(statements[0].emptyMoveId)
+  if (!ok) return c.json({ error: 'A contagem mudou enquanto você registrava — confira e tente de novo.' }, 409)
+  return c.json(await one(db, supply.id))
+})
+
+// GET /:id/empties?location= — histórico dos vazios do item no prédio
+app.get('/:id/empties', async c => {
+  const loc = c.req.query('location')
+  if (!LOCATIONS.includes(loc)) return c.json({ error: 'Prédio inválido' }, 400)
+  return c.json(await c.get('db').prepare(`
+    SELECT e.*, p.model AS printer_model, p.department AS printer_department, u.name AS user_name
+    FROM printer_supply_empty_moves e
+    LEFT JOIN printer_supply_movements m ON m.id = e.movement_id
+    LEFT JOIN printers p ON p.id = m.printer_id
+    LEFT JOIN users u ON u.id = e.created_by
+    WHERE e.supply_id = ? AND e.location = ?
+    ORDER BY e.happened_at DESC, e.created_at DESC LIMIT 100
+  `).all(c.req.param('id'), loc))
+})
+
 // POST /:id/movements { kind, location, quantity, printer_id?, to_location?, happened_at?, note? }
 //   entrada: +quantity · troca: −quantity numa impressora do mesmo prédio ·
 //   transferencia: −quantity aqui e +quantity em to_location · ajuste: quantity = saldo contado
@@ -353,7 +421,11 @@ app.post('/:id/movements', async c => {
     if (stockLocationOf(printer.location) !== location) return c.json({ error: 'A impressora é de outro prédio — tire o insumo do estoque daquele prédio.' }, 400)
     if (qty > current) return c.json({ error: `Saldo insuficiente em ${location.toUpperCase()} (tem ${current}).` }, 400)
     ids.push(uuid())
-    statements = moveStatements({ id: ids[0], supplyId: supply.id, location, kind, expected: current, delta: -qty, printerId: printer.id, when, note, userId })
+    statements = [
+      ...moveStatements({ id: ids[0], supplyId: supply.id, location, kind, expected: current, delta: -qty, printerId: printer.id, when, note, userId }),
+      // o que saiu da impressora vira VAZIO guardado na TI (só se a troca gravou)
+      ...emptyStatements({ supplyId: supply.id, location, kind: 'troca', delta: qty, movementId: ids[0], when, note: null, userId, requireId: ids[0] }),
+    ]
   } else if (kind === 'transferencia') {
     const to = body.to_location
     if (!LOCATIONS.includes(to) || to === location) return c.json({ error: 'Escolha o prédio de destino' }, 400)

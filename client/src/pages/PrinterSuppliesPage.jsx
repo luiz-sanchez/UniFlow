@@ -4,6 +4,7 @@ import { DndContext, closestCenter } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useSortableSensors, sortableAccessibility, useSerialSave } from '../utils/sortableA11y'
+import { useUrlState } from '../hooks/useUrlState'
 import api from '../services/api'
 import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { useAuthStore } from '../store/authStore'
@@ -377,6 +378,155 @@ function HistoryModal({ supply, location, canChange, showCosts, onClose }) {
   )
 }
 
+// ── Vazios: toner/tinta usados guardados na TI ─────────────────────────────
+// Cada troca soma 1; "Dar baixa" registra para onde foram (contagem começou do
+// zero em 03/12/2026). Servidor: POST/GET /printer-supplies/:id/empties.
+const EMPTY_KINDS = {
+  troca: 'Troca na impressora', recolhido: 'Recolhido pela itprint', devolvido: 'Devolvido ao fornecedor',
+  descartado: 'Descartado (reciclagem)', ajuste: 'Ajuste de contagem',
+}
+
+function EmptyOutModal({ supply, location, mode, onClose, onSaved }) {
+  const current = supply.empties?.[location] || 0
+  const [form, setForm] = useState({ kind: mode === 'ajuste' ? 'ajuste' : 'recolhido', quantity: mode === 'ajuste' ? current : current, happened_at: nowLocal(), note: '' })
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const qty = Number(form.quantity)
+  const valid = Number.isInteger(qty) && (mode === 'ajuste' ? qty >= 0 && qty !== current : qty >= 1 && qty <= current)
+  const save = async () => {
+    setSaving(true); setError('')
+    try { onSaved((await api.post(`/printer-supplies/${supply.id}/empties`, { ...form, location, quantity: qty })).data) }
+    catch (e) { setError(e.response?.data?.error || 'Erro ao registrar.'); setSaving(false) }
+  }
+  return (
+    <Modal title={mode === 'ajuste' ? 'Ajustar contagem de vazios' : 'Dar baixa nos vazios'} onClose={onClose} width={500}>
+      <p className={s.moveHead}><ColorDot color={supply.color} /> <strong>{supply.name}</strong> · {LOC_LABEL[location]} · <strong>{current}</strong> {current === 1 ? 'vazio guardado' : 'vazios guardados'}</p>
+      {mode !== 'ajuste' && (
+        <fieldset className={s.radioGroup}>
+          <legend className="label">Para onde foram?</legend>
+          {['recolhido', 'devolvido', 'descartado'].map(k => (
+            <label key={k} className={`${s.radioOpt} ${form.kind === k ? s.radioOn : ''}`}>
+              <input type="radio" name="empty-kind" value={k} checked={form.kind === k} onChange={() => set('kind', k)} /> {EMPTY_KINDS[k]}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <div className={s.formGrid2}>
+        <div className="form-group">
+          <label htmlFor="empty-qty" className="label">{mode === 'ajuste' ? 'Quantos vazios tem de verdade' : 'Quantidade'}</label>
+          <input id="empty-qty" type="number" min={mode === 'ajuste' ? 0 : 1} max={mode === 'ajuste' ? 10000 : current} value={form.quantity} onChange={e => set('quantity', e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="empty-when" className="label">Quando</label>
+          <input id="empty-when" type="datetime-local" value={form.happened_at} onChange={e => set('happened_at', e.target.value)} />
+        </div>
+      </div>
+      <div className="form-group">
+        <label htmlFor="empty-note" className="label">Observação</label>
+        <input id="empty-note" value={form.note} maxLength={500} onChange={e => set('note', e.target.value)} placeholder={mode === 'ajuste' ? 'Ex: contagem do armário da TI' : 'Ex: recolhido junto com a entrega de toners'} />
+      </div>
+      {error && <p role="alert" className={s.error}>{error}</p>}
+      <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={!valid || saving} onClick={save}>{saving ? 'Registrando…' : mode === 'ajuste' ? 'Salvar contagem' : 'Dar baixa'}</button>
+    </Modal>
+  )
+}
+
+function EmptyHistoryModal({ supply, location, onClose }) {
+  const [rows, setRows] = useState(null)
+  useEffect(() => { api.get(`/printer-supplies/${supply.id}/empties`, { params: { location } }).then(r => setRows(r.data || [])).catch(() => setRows([])) }, [supply.id, location])
+  return (
+    <Modal title={`Vazios — ${supply.name} (${LOC_LABEL[location]})`} onClose={onClose} width={680}>
+      {!rows ? <p className={s.hint}>Carregando…</p> : rows.length === 0 ? <p className={s.hint}>Nenhum vazio registrado ainda neste prédio.</p> : (
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>Quando</th><th>O que aconteceu</th><th>Qtd</th><th>Guardados</th><th>Quem</th></tr></thead>
+            <tbody>
+              {rows.map(m => (
+                <tr key={m.id}>
+                  <td className={s.mono}>{fmtWhen(m.happened_at)}</td>
+                  <td>
+                    {EMPTY_KINDS[m.kind] || m.kind}
+                    {m.printer_model ? <span className={s.histNote}>{m.printer_model}{m.printer_department ? ` — ${m.printer_department}` : ''}</span> : null}
+                    {m.note ? <span className={s.histNote}>{m.note}</span> : null}
+                  </td>
+                  <td className={m.delta < 0 ? s.neg : s.pos}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td>
+                  <td className={s.mono}>{m.balance_after}</td>
+                  <td>{m.user_name || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function EmptiesView({ supplies, location, writable, onSaved }) {
+  const [action, setAction] = useState(null) // { supply, mode: 'baixa'|'ajuste'|'historico' }
+  const [showAll, setShowAll] = useState(false)
+  const withEmpties = supplies.filter(sp => (sp.empties?.[location] || 0) > 0)
+  const list = showAll ? supplies : withEmpties
+  const total = withEmpties.reduce((a, sp) => a + sp.empties[location], 0)
+  return (
+    <>
+      <p className={s.emptiesLead}>
+        {total
+          ? <><strong>{total} {total === 1 ? 'vazio guardado' : 'vazios guardados'}</strong> em {LOC_LABEL[location]}. Cada troca registrada soma 1 aqui; quando eles saírem da TI, dê baixa com o destino.</>
+          : <>Nenhum vazio guardado em {LOC_LABEL[location]}. Cada troca registrada soma 1 aqui{writable ? '; se já houver vazios no armário, use "Ajustar contagem".' : '.'}</>}
+      </p>
+      {list.length > 0 && (
+        <div className={s.tableCard}>
+          <div className={s.tableWrap}>
+            <table className={s.table}>
+              <thead><tr><th>Insumo</th><th>Tipo</th><th className={s.num}>Vazios</th><th className={s.num}>Última troca</th><th className={s.actionsCol}><span className="sr-only">Ações</span></th></tr></thead>
+              <tbody>
+                {list.map(sp => {
+                  const n = sp.empties?.[location] || 0
+                  const last = sp.lastSwap?.[location]
+                  return (
+                    <tr key={sp.id}>
+                      <td className={s.supplyCell}><div className={s.supplyName}><ColorDot color={sp.color} />{sp.name}</div></td>
+                      <td className={s.typeCell} data-label="Tipo">{SUPPLY_TYPES[sp.type] || sp.type}</td>
+                      <td className={`${s.num} ${s.qty}`} data-label="Vazios">{n}</td>
+                      <td className={`${s.num} ${s.lastSwap}`} data-label="Última troca">{last ? fmtWhen(last.at) : <span className={s.muted}>—</span>}</td>
+                      <td className={s.actionsCell}>
+                        <div className={s.actions}>
+                          {writable && n > 0 && (
+                            <button type="button" className={s.actBtn} onClick={() => setAction({ supply: sp, mode: 'baixa' })}>
+                              <LineIcon name="check" size={14} /> Dar baixa
+                            </button>
+                          )}
+                          <RowMenu name={sp.name} items={[
+                            writable && { label: 'Ajustar contagem', hint: 'Depois de contar o armário', icon: 'sliders', onClick: () => setAction({ supply: sp, mode: 'ajuste' }) },
+                            { label: 'Ver histórico', icon: 'clock', onClick: () => setAction({ supply: sp, mode: 'historico' }) },
+                          ]} />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {writable && (
+        <div className={s.catalogToggle}>
+          <button type="button" className={s.linkBtn} onClick={() => setShowAll(v => !v)}>
+            {showAll ? 'Mostrar só os itens com vazios' : 'Mostrar o catálogo inteiro (para ajustar a contagem)'}
+          </button>
+        </div>
+      )}
+      {action?.mode === 'historico' && <EmptyHistoryModal supply={action.supply} location={location} onClose={() => setAction(null)} />}
+      {action && action.mode !== 'historico' && (
+        <EmptyOutModal supply={action.supply} location={location} mode={action.mode} onClose={() => setAction(null)} onSaved={sp => { onSaved(sp); setAction(null) }} />
+      )}
+    </>
+  )
+}
+
 export default function PrinterSuppliesPage() {
   // endereço digitado em maiúsculas (/SEDE) ou prédio que não existe: cai no
   // prédio certo em vez de quebrar a tela
@@ -389,6 +539,8 @@ export default function PrinterSuppliesPage() {
   const [typeFilter, setTypeFilter] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
   const [showCatalog, setShowCatalog] = useState(false)
+  const [view, setView] = useUrlState('ver', 'estoque') // estoque | vazios (aba "Vazios")
+  const emptiesHere = (supplies || []).reduce((a, sp) => a + (sp.empties?.[location] || 0), 0)
   const [editing, setEditing] = useState(null) // null | {} | supply
   const [moving, setMoving] = useState(null) // { supply, kind }
   const [history, setHistory] = useState(null) // supply
@@ -478,6 +630,18 @@ export default function PrinterSuppliesPage() {
         ))}
       </nav>
 
+      <div className={s.viewSwitch} role="tablist" aria-label="O que mostrar">
+        <button type="button" role="tab" aria-selected={view === 'estoque'} className={`${s.viewBtn} ${view === 'estoque' ? s.viewOn : ''}`} onClick={() => setView('estoque')}>
+          <LineIcon name="list" size={14} /> Em estoque
+        </button>
+        <button type="button" role="tab" aria-selected={view === 'vazios'} className={`${s.viewBtn} ${view === 'vazios' ? s.viewOn : ''}`} onClick={() => setView('vazios')}>
+          <LineIcon name="trash" size={14} /> Vazios{emptiesHere ? <span className={s.viewCount}>{emptiesHere}</span> : null}
+        </button>
+      </div>
+
+      {view === 'vazios' && <EmptiesView supplies={supplies} location={location} writable={writable} onSaved={upsert} />}
+
+      {view === 'estoque' && <>
       <div className={s.stats}>
         <div className={s.stat}><strong>{stats.units}</strong><span>Unidades em estoque</span></div>
         <button type="button" className={`${s.stat} ${s.statButton} ${stats.low ? s.statWarn : ''} ${onlyLow ? s.statOn : ''}`} aria-pressed={onlyLow} onClick={() => setOnlyLow(v => !v)}>
@@ -598,6 +762,7 @@ export default function PrinterSuppliesPage() {
               </>}
         </div>
       )}
+      </>}
 
       {editing && <SupplyEditor supply={editing.id ? editing : null} knownModels={knownModels} onClose={() => setEditing(null)} onSaved={sp => { upsert(sp); setEditing(null) }} />}
       {moving && <MovementModal supply={moving.supply} location={location} kind={moving.kind} printers={printers} onClose={() => setMoving(null)} onSaved={sp => { upsert(sp); setMoving(null) }} />}

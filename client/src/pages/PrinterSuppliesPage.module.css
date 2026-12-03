@@ -178,3 +178,21 @@
 @media (max-width: 768px) {
   .gripCol { display: none; }
 }
+
+/* Vazios (03/12/2026): seletor "Em estoque | Vazios" + escolha do destino na baixa */
+.viewSwitch { display: inline-flex; gap: 4px; padding: 4px; margin: 14px 0 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+.viewBtn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: none; border-radius: 999px;
+  background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: background-color var(--dur-fast, .15s) ease, color var(--dur-fast, .15s) ease;
+}
+.viewBtn:hover { color: var(--text); }
+.viewOn { background: var(--surface-2); color: var(--text); }
+.viewCount { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 18%, transparent); color: var(--text); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.emptiesLead { color: var(--text-muted); font-size: 13.5px; line-height: 1.6; margin: 12px 0 14px; max-width: 760px; }
+.emptiesLead strong { color: var(--text); }
+.radioGroup { border: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+.radioOpt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 13.5px; }
+.radioOn { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.viewSwitch { width: fit-content; align-self: flex-start; }
+.radioOpt input[type="radio"] { width: auto; height: auto; flex: none; margin: 0; padding: 0; accent-color: var(--brand); }

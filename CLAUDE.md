@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0077). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0079). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -225,6 +225,10 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   lista); **ordem manual** do catálogo (`printer_supplies.sort`, `PUT /reorder`, alça ⠿ + ↑ ↓; some com busca/filtro; vale p/ todos
   os prédios); **G5 usa o estoque da SEDE** (aba "SEDE + G5"; `LOCATIONS` sem g5; `stockLocationOf` = impressora do G5 troca do
   estoque da SEDE; saldos somados e histórico do G5 virou SEDE na migração). As IMPRESSORAS continuam com o prédio G5.
+  **Vazios** (03/12/2026, migração 0079, pedido do Luiz — "lixeira" do estoque): seletor "Em estoque | Vazios" na página (`?ver=vazios`).
+  Cada TROCA soma o vazio (`printer_supply_empties` por insumo+prédio, histórico `printer_supply_empty_moves`, mesma transação da troca
+  via `emptyStatements` com `requireId`); "Dar baixa" com destino recolhido (itprint) / devolvido / descartado e "Ajustar contagem" =
+  só quem administra (supplies=edit). Contagem começou do ZERO (as trocas antigas não entraram — decisão do Luiz).
   **Conferir trocas com o PrintWayy** (03/12/2026): o monitoramento das impressoras é o portal da itprint (app.printwayy.com, o Luiz
   é CLIENTE — sem token de API). Sob pedido ("puxa as trocas do PrintWayy"), ler pelo Chrome dele: Impressoras → filtrar pelo nº de
   série → duplo clique → tabela "Suprimentos e peças" (coluna "Última troca") ou aba "Linha do tempo de suprimentos e peças" ("Troca
