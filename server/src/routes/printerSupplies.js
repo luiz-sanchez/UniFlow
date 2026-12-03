@@ -150,7 +150,7 @@ app.get('/export', async c => {
     LEFT JOIN users u ON u.id = m.created_by
     ORDER BY m.happened_at DESC, m.created_at DESC LIMIT 5000
   `).all()
-  return c.json({ supplies: await listSupplies(db, { includeInactive: true }), movements })
+  return c.json({ supplies: await listSupplies(db, { includeInactive: true }), movements: await withoutCosts(c, movements) })
 })
 
 // GET /printer/:printerId — trocas feitas naquela impressora (histórico + intervalo médio)
@@ -242,8 +242,17 @@ function cleanEntry(body) {
   return { supplier: str(body.supplier, 120), invoice: str(body.invoice, 60), unit_cost: unit }
 }
 
-// GET /suppliers — fornecedores já usados nas entradas (sugestão no formulário)
+// Fornecedor, NF e valor das entradas são da gestão do estoque: quem só tem
+// "ver" (registra troca) não recebe esses campos (revisão de 03/12/2026).
+async function withoutCosts(c, movements) {
+  if (levelOf(await accessOf(c), 'supplies') === 'edit') return movements
+  return movements.map(({ supplier, invoice, unit_cost, ...m }) => m)
+}
+
+// GET /suppliers — fornecedores já usados nas entradas (sugestão no formulário de
+// entrada, que só quem administra o estoque usa)
 app.get('/suppliers', async c => {
+  if (levelOf(await accessOf(c), 'supplies') !== 'edit') return c.json([])
   const rows = await c.get('db').prepare(`
     SELECT supplier, COUNT(*) AS n FROM printer_supply_movements
     WHERE supplier IS NOT NULL GROUP BY supplier ORDER BY n DESC, supplier LIMIT 50
@@ -281,14 +290,15 @@ app.get('/:id/movements', async c => {
   const args = [c.req.param('id')]
   let where = 'm.supply_id = ?'
   if (LOCATIONS.includes(loc)) { where += ' AND m.location = ?'; args.push(loc) }
-  return c.json(await c.get('db').prepare(`
+  const rows = await c.get('db').prepare(`
     SELECT m.*, p.model AS printer_model, p.location AS printer_location, p.ip AS printer_ip, p.department AS printer_department, u.name AS user_name
     FROM printer_supply_movements m
     LEFT JOIN printers p ON p.id = m.printer_id
     LEFT JOIN users u ON u.id = m.created_by
     WHERE ${where}
     ORDER BY m.happened_at DESC, m.created_at DESC LIMIT 100
-  `).all(...args))
+  `).all(...args)
+  return c.json(await withoutCosts(c, rows))
 })
 
 // Movimento que muda o saldo de UM prédio: atualiza o saldo e grava o histórico

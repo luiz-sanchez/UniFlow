@@ -347,10 +347,12 @@ export default function PrintersPage() {
                         <td>
                           <span className={s.supplyList}>
                             {suppliesOf(p).map(sp => {
-                              const st = sp.stocks?.[p.location]
+                              // G5 usa o estoque da SEDE (migração 0076)
+                              const stockLoc = p.location === 'g5' ? 'sede' : p.location
+                              const st = sp.stocks?.[stockLoc]
                               const low = st && st.quantity <= (st.min_quantity || 0)
                               return (
-                                <span key={sp.id} className={`${s.supplyItem} ${low ? s.supplyLow : ''}`} title={st ? `${st.quantity} em estoque em ${p.location.toUpperCase()}` : 'Sem controle de estoque neste prédio'}>
+                                <span key={sp.id} className={`${s.supplyItem} ${low ? s.supplyLow : ''}`} title={st ? `${st.quantity} em estoque em ${stockLoc === 'sede' ? 'SEDE + G5' : stockLoc.toUpperCase()}` : 'Sem controle de estoque neste prédio'}>
                                   {sp.name}{st ? <b>{st.quantity}</b> : null}
                                 </span>
                               )

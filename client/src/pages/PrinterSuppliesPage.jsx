@@ -314,11 +314,13 @@ function MovementModal({ supply, location, kind, printers, onClose, onSaved }) {
 }
 
 // ── Histórico do item no prédio ────────────────────────────────────────────
-function HistoryModal({ supply, location, canChange, onClose }) {
+// showCosts = administra o estoque: quem só registra troca não recebe fornecedor/NF/valor
+// do servidor, então também não vê o aviso de "entrada sem detalhes".
+function HistoryModal({ supply, location, canChange, showCosts, onClose }) {
   const [rows, setRows] = useState(null)
   const [editing, setEditing] = useState(null)
   useEffect(() => { api.get(`/printer-supplies/${supply.id}/movements`, { params: { location } }).then(r => setRows(r.data || [])).catch(() => setRows([])) }, [supply.id, location])
-  const missing = (rows || []).filter(m => m.kind === 'entrada' && !m.supplier && !m.invoice && m.unit_cost == null).length
+  const missing = showCosts ? (rows || []).filter(m => m.kind === 'entrada' && !m.supplier && !m.invoice && m.unit_cost == null).length : 0
   // uma janela por vez (o Esc fecharia as duas): os detalhes tomam o lugar do
   // histórico e, ao salvar ou fechar, o histórico volta já atualizado
   if (editing) {
@@ -344,7 +346,7 @@ function HistoryModal({ supply, location, canChange, onClose }) {
                 {rows.map(m => {
                   const detail = m.kind === 'entrada' ? entryDetail(m)
                     : m.printer_model ? `${m.printer_model}${m.printer_department ? ` — ${m.printer_department}` : ''}${m.printer_ip ? ` (${m.printer_ip})` : ''}` : ''
-                  const incomplete = m.kind === 'entrada' && !detail
+                  const incomplete = showCosts && m.kind === 'entrada' && !detail
                   return (
                     <tr key={m.id}>
                       <td className={s.mono}>{fmtWhen(m.happened_at)}</td>
@@ -604,6 +606,7 @@ export default function PrinterSuppliesPage() {
           supply={history}
           location={location}
           canChange={m => writable && (m.created_by === user?.id || user?.system_role === 'super_admin')}
+          showCosts={writable}
           onClose={() => setHistory(null)}
         />
       )}

@@ -241,7 +241,10 @@ export async function exportLabIncidentsXlsx({ building } = {}) {
 }
 
 // ── Estoque de insumos de impressoras ──────────────────────────────────────
+// SUP_LOC = prédio da IMPRESSORA (o G5 continua existindo); STOCK_LOC = prédio do
+// ESTOQUE (o G5 usa o da SEDE desde a migração 0076, igual à tela "SEDE + G5").
 const SUP_LOC = { sede: 'SEDE', adm: 'ADM', centro: 'CENTRO', g5: 'G5', clinicas: 'CLÍNICAS' }
+const STOCK_LOC = { sede: 'SEDE + G5', adm: 'ADM', centro: 'CENTRO', clinicas: 'CLÍNICAS' }
 const SUP_TYPE = { toner: 'Toner', cilindro: 'Cilindro / fotocondutor', tinta: 'Tinta (garrafa)', cartucho: 'Cartucho', fusor: 'Fusor', residuo: 'Caixa de resíduo', kit: 'Kit de manutenção', outro: 'Outro' }
 const SUP_COLOR = { preto: 'Preto', ciano: 'Ciano', magenta: 'Magenta', amarelo: 'Amarelo', colorido: 'Colorido' }
 const SUP_KIND = { entrada: 'Entrada', troca: 'Troca na impressora', transferencia_saida: 'Transferência (saída)', transferencia_entrada: 'Transferência (entrada)', ajuste: 'Ajuste de contagem' }
@@ -253,7 +256,7 @@ export async function exportPrinterSuppliesXlsx() {
   const movements = data.movements || []
   const stock = []
   for (const sp of supplies) {
-    for (const [loc, label] of Object.entries(SUP_LOC)) {
+    for (const [loc, label] of Object.entries(STOCK_LOC)) {
       const st = sp.stocks?.[loc] || { quantity: 0, min_quantity: 0 }
       if (!st.quantity && !st.min_quantity && !sp.usage90?.[loc]) continue // prédio sem nada desse item
       stock.push({
@@ -266,8 +269,8 @@ export async function exportPrinterSuppliesXlsx() {
   }
   const moves = movements.map(m => ({
     when: (() => { const x = String(m.happened_at || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return x ? new Date(Date.UTC(+x[1], +x[2] - 1, +x[3], +x[4], +x[5])) : null })(),
-    location: SUP_LOC[m.location] || m.location, name: m.supply_name, code: m.supply_code || null,
-    kind: SUP_KIND[m.kind] + (m.related_location ? ` — ${SUP_LOC[m.related_location]}` : ''),
+    location: STOCK_LOC[m.location] || m.location, name: m.supply_name, code: m.supply_code || null,
+    kind: SUP_KIND[m.kind] + (m.related_location ? ` — ${STOCK_LOC[m.related_location] || m.related_location}` : ''),
     delta: m.delta, balance: m.balance_after,
     printer: m.printer_model ? `${m.printer_model}${m.printer_ip ? ` (${m.printer_ip})` : ''}` : null,
     supplier: m.supplier || null, invoice: m.invoice || null,
