@@ -230,7 +230,8 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   série → duplo clique → tabela "Suprimentos e peças" (coluna "Última troca") ou aba "Linha do tempo de suprimentos e peças" ("Troca
   confirmada" com data/hora). Script no portal (fetch/JS) foi BARRADO pela checagem de segurança — só leitura de tela. Casar por IP.
   Onde faltou saldo: ajuste +1 ("Entrada não registrada…") + troca, nota "PrintWayy" (decisão do Luiz). 1ª rodada: 17 trocas de 11/11 a
-  01/12 (só 2 estavam no UniFlow). IPs diferentes entre os dois: .2/.15 (Canon×Epson trocados), .19 (Ricoh no PW), .20 (SEDE no PW).
+  01/12 (só 2 estavam no UniFlow). Cadastro acertado com o PW em 03/12: .2/.15 (Canon×Epson estavam trocados) e .19 virou RICOH M320F.
+  O PW chama o G5 de "UNIFECAF - SEDE" (o G5 é extensão da SEDE): impressora do G5 lá aparece como SEDE — NÃO é erro (ex.: .20).
   Menu "⋯" (`RowMenu`) é desenhado no `<body>` com posição fixa (dentro de tabela com rolagem era cortado) e sobe se não couber.
 - **Telão PARISFE** (`/parisfe`, pública, sem login — pra TV): 2ª entrada do Vite (`client/parisfe.html` + `src/parisfe/`), fora do app
   React e do pré-cache do PWA (Three.js ~580 KB). Logo UniFECAF em 3D (`logo3d.js`, Three.js + bloom, desenhada do mesmo caminho SVG)
