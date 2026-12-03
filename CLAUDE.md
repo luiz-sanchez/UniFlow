@@ -225,6 +225,12 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   lista); **ordem manual** do catálogo (`printer_supplies.sort`, `PUT /reorder`, alça ⠿ + ↑ ↓; some com busca/filtro; vale p/ todos
   os prédios); **G5 usa o estoque da SEDE** (aba "SEDE + G5"; `LOCATIONS` sem g5; `stockLocationOf` = impressora do G5 troca do
   estoque da SEDE; saldos somados e histórico do G5 virou SEDE na migração). As IMPRESSORAS continuam com o prédio G5.
+  **Conferir trocas com o PrintWayy** (03/12/2026): o monitoramento das impressoras é o portal da itprint (app.printwayy.com, o Luiz
+  é CLIENTE — sem token de API). Sob pedido ("puxa as trocas do PrintWayy"), ler pelo Chrome dele: Impressoras → filtrar pelo nº de
+  série → duplo clique → tabela "Suprimentos e peças" (coluna "Última troca") ou aba "Linha do tempo de suprimentos e peças" ("Troca
+  confirmada" com data/hora). Script no portal (fetch/JS) foi BARRADO pela checagem de segurança — só leitura de tela. Casar por IP.
+  Onde faltou saldo: ajuste +1 ("Entrada não registrada…") + troca, nota "PrintWayy" (decisão do Luiz). 1ª rodada: 17 trocas de 11/11 a
+  01/12 (só 2 estavam no UniFlow). IPs diferentes entre os dois: .2/.15 (Canon×Epson trocados), .19 (Ricoh no PW), .20 (SEDE no PW).
   Menu "⋯" (`RowMenu`) é desenhado no `<body>` com posição fixa (dentro de tabela com rolagem era cortado) e sobe se não couber.
 - **Telão PARISFE** (`/parisfe`, pública, sem login — pra TV): 2ª entrada do Vite (`client/parisfe.html` + `src/parisfe/`), fora do app
   React e do pré-cache do PWA (Three.js ~580 KB). Logo UniFECAF em 3D (`logo3d.js`, Three.js + bloom, desenhada do mesmo caminho SVG)
