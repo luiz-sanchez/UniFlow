@@ -40,6 +40,12 @@ expect('lista vazia e situação com o erro', [r.s, r.j?.devices?.length, r.j?.s
 await mock('/__mock/chromeos', { chromeosForbidden: true })
 r = await call('admin', 'POST', '/api/chromebooks/sync')
 expect('Google 403 = código "forbidden"', r.j?.status?.code, 'forbidden')
+expect('mostra o motivo do Google', /Not Authorized/.test(r.j?.status?.error || ''), true)
+
+// 2b) Admin SDK API desligada no projeto do Google Cloud
+await mock('/__mock/chromeos', { chromeosApiOff: true })
+r = await call('admin', 'POST', '/api/chromebooks/sync')
+expect('API desligada = código "api_disabled"', r.j?.status?.code, 'api_disabled')
 
 // 3) funciona: 5 aparelhos, 3 páginas
 await mock('/__mock/chromeos', { devices: [

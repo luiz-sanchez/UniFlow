@@ -102,8 +102,8 @@ if (process.env.RATE_LIMIT) {
 //   POST /__mock/sql          {sql, args?}                               → roda SQL e devolve as linhas
 //   POST /__mock/gchat/dms {email: space}  ·  GET /__mock/gchat/sent       → Google Chat
 //   POST /__mock/gchat-token {aud}                                       → token de evento do Chat
-//   POST /__mock/chromeos {devices?, chromeosDenied?, chromeosForbidden?} → Chromebooks do Google Admin
-const mock = { sent: [], inbox: [], oauthCanRead: true, oauthBroken: false, saSendDenied: false, chatDms: {}, chatSent: [], chatLookups: 0, chromeos: [], chromeosDenied: false, chromeosForbidden: false }
+//   POST /__mock/chromeos {devices?, chromeosDenied?, chromeosForbidden?, chromeosApiOff?} → Chromebooks do Google Admin
+const mock = { sent: [], inbox: [], oauthCanRead: true, oauthBroken: false, saSendDenied: false, chatDms: {}, chatSent: [], chatLookups: 0, chromeos: [], chromeosDenied: false, chromeosForbidden: false, chromeosApiOff: false }
 if (process.env.MOCK_GMAIL) {
   const { generateKeyPairSync } = await import('node:crypto')
   Object.assign(env, {
@@ -136,6 +136,7 @@ if (process.env.MOCK_GMAIL) {
     }
     // Google Admin de mentira: lista de Chromebooks em páginas de 2 (pra testar a paginação)
     if (url.host === 'admin.googleapis.com' && url.pathname.endsWith('/devices/chromeos')) {
+      if (mock.chromeosApiOff) return json({ error: { code: 403, message: 'Admin SDK API has not been used in project 123 before or it is disabled.', status: 'PERMISSION_DENIED', details: [{ reason: 'SERVICE_DISABLED' }] } }, 403)
       if (mock.chromeosForbidden) return json({ error: { code: 403, message: 'Not Authorized to access this resource/api' } }, 403)
       const start = Number(url.searchParams.get('pageToken') || 0)
       const page = mock.chromeos.slice(start, start + 2)
@@ -215,7 +216,7 @@ async function mockControl(req, url, body) {
   }
   if (url.pathname === '/__mock/gmail/inbox') { mock.inbox.push(JSON.parse(body)); return { ok: true } }
   if (url.pathname === '/__mock/gmail/sent') return mock.sent
-  if (url.pathname === '/__mock/chromeos') { const b = JSON.parse(body); if (b.devices) mock.chromeos = b.devices; Object.assign(mock, { chromeosDenied: !!b.chromeosDenied, chromeosForbidden: !!b.chromeosForbidden }); return { ok: true } }
+  if (url.pathname === '/__mock/chromeos') { const b = JSON.parse(body); if (b.devices) mock.chromeos = b.devices; Object.assign(mock, { chromeosDenied: !!b.chromeosDenied, chromeosForbidden: !!b.chromeosForbidden, chromeosApiOff: !!b.chromeosApiOff }); return { ok: true } }
   if (url.pathname === '/__mock/gmail/mode') { Object.assign(mock, JSON.parse(body)); return { ok: true } }
   if (url.pathname === '/__mock/cron') {
     const { cron, minute = 0 } = JSON.parse(body)

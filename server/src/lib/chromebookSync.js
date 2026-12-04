@@ -115,7 +115,14 @@ export async function syncChromebooks(env, db) {
       const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) {
         const body = await res.text().catch(() => '')
-        if (res.status === 403 || res.status === 401) throw new SyncError('forbidden', 'O Google não deixou ler os Chromebooks: a conta do helpdesk precisa ser administradora com acesso a dispositivos Chrome.')
+        // Motivo dado pelo Google (sem ele o erro vira adivinhação): API desligada no projeto ≠ conta sem permissão.
+        let reason = ''
+        try { reason = JSON.parse(body)?.error?.message || '' } catch { reason = body }
+        reason = String(reason).replace(/\s+/g, ' ').slice(0, 200)
+        if (res.status === 403 && /SERVICE_DISABLED|accessNotConfigured|has not been used|is disabled/i.test(body)) {
+          throw new SyncError('api_disabled', `A "Admin SDK API" está desligada no projeto do Google Cloud. Ative em console.cloud.google.com → APIs e serviços → Biblioteca → Admin SDK API. (Google: ${reason})`)
+        }
+        if (res.status === 403 || res.status === 401) throw new SyncError('forbidden', `O Google não deixou ler os Chromebooks: a conta do helpdesk precisa ser administradora com acesso a dispositivos Chrome. (Google: ${reason})`)
         throw new SyncError('api', `O Google respondeu ${res.status} ao listar os Chromebooks. ${body.slice(0, 120)}`)
       }
       const data = await res.json()
