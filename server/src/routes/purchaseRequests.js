@@ -209,6 +209,21 @@ app.put('/:id', async c => {
   const link = normalizeLink(link_url)
   if (isLinkError(link)) return c.json(link, 400)
 
+  // Depois que algum aprovador decidiu, o que foi aprovado (item, descrição, quantidade,
+  // valor, link) não muda mais — senão a aprovação passaria a valer pra outra compra.
+  // Chamado, local, observações e mês continuam editáveis.
+  const decided = await db.prepare(
+    "SELECT 1 FROM purchase_request_approvers WHERE purchase_request_id = ? AND decision IN ('approved', 'rejected') LIMIT 1"
+  ).get(id)
+  if (decided) {
+    const changed = (item_name !== undefined && (item_name?.trim() || row.item_name) !== row.item_name)
+      || (description !== undefined && (description?.trim() || null) !== (row.description ?? null))
+      || (quantity !== undefined && Number.isFinite(+quantity) && +quantity > 0 && Math.round(+quantity) !== (row.quantity ?? 1))
+      || (unit_price !== undefined && unit_price !== null && unit_price !== '' && Number.isFinite(+unit_price) && +unit_price !== (row.unit_price ?? 0))
+      || (link !== undefined && (link ?? null) !== (row.link_url ?? null))
+    if (changed) return c.json({ error: 'Esta solicitação já teve decisão de aprovador: item, descrição, quantidade, valor e link não podem mais mudar. Para outra compra, abra uma nova solicitação.' }, 409)
+  }
+
   await db.prepare(`
     UPDATE purchase_requests SET
       item_name = ?, ticket_number = ?, department = ?, description = ?, location = ?,

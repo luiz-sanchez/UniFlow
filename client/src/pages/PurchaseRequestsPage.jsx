@@ -69,6 +69,8 @@ function Editor({ request, defaultMonth, onClose, onSaved }) {
     department_id: request ? request.department_id : defaultDepartment(),
   })
   const [approvers, setApprovers] = useState([])
+  // Depois de uma decisão, o que foi aprovado não muda (o servidor também barra).
+  const locked = !!request?.approvers?.some(a => a.decision === 'approved' || a.decision === 'rejected')
   const [showPicker, setShowPicker] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -97,9 +99,10 @@ function Editor({ request, defaultMonth, onClose, onSaved }) {
 
   return (
     <Modal title={request ? 'Editar solicitação' : 'Nova solicitação de compra'} onClose={onClose} width={560}>
+      {locked && <p role="status" className={s.hint}>Já houve decisão de aprovador: item, descrição, quantidade, valor e link ficam travados. Para outra compra, abra uma nova solicitação.</p>}
       <div className="form-group">
         <label htmlFor="purchase-requests-nome-do-item" className="label">Nome do item</label>
-        <input id="purchase-requests-nome-do-item" autoFocus value={form.item_name} onChange={e => setForm(f => ({ ...f, item_name: e.target.value }))} placeholder="Ex: Fonte Slim Bivolt com Cabo" />
+        <input id="purchase-requests-nome-do-item" disabled={locked} autoFocus value={form.item_name} onChange={e => setForm(f => ({ ...f, item_name: e.target.value }))} placeholder="Ex: Fonte Slim Bivolt com Cabo" />
       </div>
       <div style={{ display: 'flex', gap: 12 }}>
         <div className="form-group" style={{ flex: 1 }}>
@@ -119,7 +122,7 @@ function Editor({ request, defaultMonth, onClose, onSaved }) {
       </div>
       <div className="form-group">
         <label htmlFor="purchase-requests-descricao" className="label">Descrição</label>
-        <input id="purchase-requests-descricao" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Ex: Adaptador VGA para HDMI" />
+        <input id="purchase-requests-descricao" disabled={locked} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Ex: Adaptador VGA para HDMI" />
       </div>
       <div className="form-group">
         <label htmlFor="purchase-requests-unidade-sede" className="label">Unidade / Sede</label>
@@ -128,11 +131,11 @@ function Editor({ request, defaultMonth, onClose, onSaved }) {
       <div style={{ display: 'flex', gap: 12 }}>
         <div className="form-group" style={{ flex: 1 }}>
           <label htmlFor="purchase-requests-qtd" className="label">Qtd</label>
-          <input id="purchase-requests-qtd" type="number" min="1" value={form.quantity} onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))} />
+          <input id="purchase-requests-qtd" disabled={locked} type="number" min="1" value={form.quantity} onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))} />
         </div>
         <div className="form-group" style={{ flex: 1 }}>
           <label htmlFor="purchase-requests-valor-unitario-r" className="label">Valor unitário (R$)</label>
-          <input id="purchase-requests-valor-unitario-r" type="number" min="0" step="0.01" value={form.unit_price} onChange={e => setForm(f => ({ ...f, unit_price: e.target.value }))} placeholder="0,00" />
+          <input id="purchase-requests-valor-unitario-r" disabled={locked} type="number" min="0" step="0.01" value={form.unit_price} onChange={e => setForm(f => ({ ...f, unit_price: e.target.value }))} placeholder="0,00" />
         </div>
         <div className="form-group" style={{ flex: 1 }}>
           <label htmlFor="purchase-requests-valor-total" className="label">Valor total</label>
@@ -141,7 +144,7 @@ function Editor({ request, defaultMonth, onClose, onSaved }) {
       </div>
       <div className="form-group">
         <label htmlFor="purchase-requests-link" className="label">Link</label>
-        <input id="purchase-requests-link" value={form.link_url} onChange={e => setForm(f => ({ ...f, link_url: e.target.value }))} placeholder="Link do produto/orçamento" />
+        <input id="purchase-requests-link" disabled={locked} value={form.link_url} onChange={e => setForm(f => ({ ...f, link_url: e.target.value }))} placeholder="Link do produto/orçamento" />
       </div>
       <div className="form-group">
         <label htmlFor="purchase-requests-observacao" className="label">Observação</label>

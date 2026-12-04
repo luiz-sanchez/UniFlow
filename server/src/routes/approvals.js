@@ -94,6 +94,12 @@ app.get('/:id', async c => {
   return c.json(approval)
 })
 
+// Depois que algum aprovador decidiu, o documento aprovado não muda (senão a aprovação
+// passaria a valer para um arquivo que ninguém viu).
+const hasDecision = async (db, id) => !!(await db.prepare(
+  "SELECT 1 FROM approval_approvers WHERE approval_id = ? AND decision IN ('approved', 'rejected') LIMIT 1"
+).get(id))
+
 // POST / — cria pedido de aprovação, o driver (se houver) sobe depois via
 // POST /:id/attachment (mesmo padrão em dois passos da Base de Conhecimento)
 app.post('/', async c => {
@@ -223,6 +229,7 @@ app.post('/:id/attachment', async c => {
   const approval = await db.prepare('SELECT * FROM approvals WHERE id = ?').get(id)
   if (!approval) return c.json({ error: 'Aprovação não encontrada' }, 404)
   if (approval.requested_by !== user.id) return c.json({ error: 'Sem permissão' }, 403)
+  if (await hasDecision(db, id)) return c.json({ error: 'Esta aprovação já teve decisão: o anexo não pode mais ser trocado nem removido. Para outro documento, peça uma nova aprovação.' }, 409)
   if (!driveConfigured(c.env)) return c.json({ error: 'Armazenamento externo (Google Drive) ainda não configurado.' }, 503)
 
   // Barra pelo tamanho declarado ANTES de ler o corpo: o parseBody carrega
@@ -269,6 +276,7 @@ app.delete('/:id/attachment', async c => {
   const approval = await db.prepare('SELECT * FROM approvals WHERE id = ?').get(id)
   if (!approval) return c.json({ error: 'Aprovação não encontrada' }, 404)
   if (approval.requested_by !== user.id) return c.json({ error: 'Sem permissão' }, 403)
+  if (await hasDecision(db, id)) return c.json({ error: 'Esta aprovação já teve decisão: o anexo não pode mais ser trocado nem removido. Para outro documento, peça uma nova aprovação.' }, 409)
 
   if (approval.attachment_file_id) {
     await driveDeleteFile(c.env, { fileId: approval.attachment_file_id }).catch(() => {})
