@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0080). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0081). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -284,6 +284,16 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   `inventory` — Analista/Super Admin editam, Gestor/Auditor veem, Colaborador/Professor não; sem departamento): `inventory_items` com `kind`
   (`brain` hoje; novos controles = entrada em `INVENTORY_KINDS` + `KINDS` da página + item no menu). Responsável, setor, patrimônio,
   observação; patrimônio repetido só avisa (⚠). 46 kits da planilha "CONTROLE BRAIN.xlsx" carregados direto no D1 (fora do repo). Teste: `inventory-e2e.mjs`.
+- **Inventário → Chromebooks** (04/12/2026, migração 0081; ideia da pesquisa de TI escolar; `routes/chromebooks.js`, `lib/chromebookSync.js`,
+  `ChromebooksPage.jsx`, rota `/inventario/chromebooks`, módulo `inventory`, recurso `chromebooks` no `RESOURCE_MODULE`): cópia SÓ DE LEITURA
+  do Google Admin (Directory API `chromeosdevices`, conta de serviço com delegação, escopo `admin.directory.device.chromeos.readonly` —
+  precisa ser autorizado no Admin junto do Client ID do Chat/Drive; a conta `GOOGLE_IMPERSONATE_EMAIL` precisa ser admin de dispositivos).
+  Tabela `chromebooks` (série, patrimônio = "ID do recurso"/annotatedAssetId, fim do suporte/AUE, OU, últimos usuários...). Cópia refeita
+  ao ABRIR a tela se tiver +12 h (waitUntil + tempo real) ou no "Atualizar agora" (quem edita) — sem cron (os 5 já estão usados e o tick de
+  15 min não aguenta mais subrequests); 300 aparelhos por página, teto 15 páginas; aparelho que sumiu do Google é apagado só em cópia
+  completa. Situação/erro em `app_settings.chromebooks_sync_status` (códigos not_authorized/forbidden → aviso na tela com o passo a passo).
+  Empréstimo em aberto ligado pelo patrimônio (ou nº de série), só para quem vê Empréstimos. Teste: `chromebooks-e2e.mjs` (grupo MOCK_GMAIL,
+  Google Admin de mentira em páginas de 2 via `POST /__mock/chromeos`).
 - **Base de Conhecimento → Padronização de máquinas** (`routes/machineStandards.js`, `components/kb/MachineStandards.jsx`, aba própria
   dentro de `KnowledgeBasePage`, recurso `/api/machine-standards` no módulo `kb`, sem departamento): processador/RAM/extra mínimos por
   **cargo** e exceções por **setor** (o setor vale para qualquer cargo dele). Os 5 perfis da apresentação vieram na migração 0060.

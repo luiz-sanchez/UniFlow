@@ -32,6 +32,7 @@ const PAGES = [
   ['Parceiros', '/parceiros', 'companies', 'fornecedores contato'],
   ['Links de internet', '/link-internet', 'companies', 'operadora velocidade'],
   ['Inventário: Brain', '/inventario/brain', 'inventory', 'kits patrimônio'],
+  ['Inventário: Chromebooks', '/inventario/chromebooks', 'inventory', 'google admin fim do suporte aue série'],
   ['Cases de Sucesso', '/gestao/cases-de-sucesso', 'gestao', 'diretoria apresentação'],
   ['Documentos de gestão', '/gestao/documentos', 'gestao', 'contratos relatórios'],
   ['Desenvolvimentos', '/gestao/desenvolvimentos', 'gestao', 'sistemas'],

@@ -102,7 +102,8 @@ if (process.env.RATE_LIMIT) {
 //   POST /__mock/sql          {sql, args?}                               → roda SQL e devolve as linhas
 //   POST /__mock/gchat/dms {email: space}  ·  GET /__mock/gchat/sent       → Google Chat
 //   POST /__mock/gchat-token {aud}                                       → token de evento do Chat
-const mock = { sent: [], inbox: [], oauthCanRead: true, oauthBroken: false, saSendDenied: false, chatDms: {}, chatSent: [], chatLookups: 0 }
+//   POST /__mock/chromeos {devices?, chromeosDenied?, chromeosForbidden?} → Chromebooks do Google Admin
+const mock = { sent: [], inbox: [], oauthCanRead: true, oauthBroken: false, saSendDenied: false, chatDms: {}, chatSent: [], chatLookups: 0, chromeos: [], chromeosDenied: false, chromeosForbidden: false }
 if (process.env.MOCK_GMAIL) {
   const { generateKeyPairSync } = await import('node:crypto')
   Object.assign(env, {
@@ -123,6 +124,7 @@ if (process.env.MOCK_GMAIL) {
         return mock.oauthBroken ? json({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }, 400) : json({ access_token: 'oauth-token' })
       }
       const scope = JSON.parse(Buffer.from(body.get('assertion').split('.')[1], 'base64url').toString()).scope || ''
+      if (mock.chromeosDenied && scope.includes('device.chromeos')) return json({ error: 'unauthorized_client', error_description: 'Client is unauthorized to retrieve access tokens using this method, or client not authorized for any of the scopes requested.' }, 401)
       if (mock.saSendDenied && scope.includes('gmail.send')) return json({ error: 'unauthorized_client', error_description: 'Client is unauthorized to retrieve access tokens using this method.' }, 401)
       return json({ access_token: scope.includes('gmail.send') ? 'sa-send-token' : 'sa-token' })
     }
@@ -131,6 +133,13 @@ if (process.env.MOCK_GMAIL) {
     if (url.host === 'people.googleapis.com' && url.pathname.endsWith(':searchDirectoryPeople')) {
       const q = url.searchParams.get('query')
       return json({ people: q.includes('@') ? [{ emailAddresses: [{ value: q }], metadata: { sources: [{ type: 'DOMAIN_PROFILE', id: `id-${q}` }] } }] : [] })
+    }
+    // Google Admin de mentira: lista de Chromebooks em páginas de 2 (pra testar a paginação)
+    if (url.host === 'admin.googleapis.com' && url.pathname.endsWith('/devices/chromeos')) {
+      if (mock.chromeosForbidden) return json({ error: { code: 403, message: 'Not Authorized to access this resource/api' } }, 403)
+      const start = Number(url.searchParams.get('pageToken') || 0)
+      const page = mock.chromeos.slice(start, start + 2)
+      return json({ chromeosdevices: page, ...(start + 2 < mock.chromeos.length ? { nextPageToken: String(start + 2) } : {}) })
     }
     if (url.host === 'chat.googleapis.com') {
       // spaces.setup como a conta da T.I.: cria/devolve a conversa 1:1 (e-mail desconhecido = 400)
@@ -206,6 +215,7 @@ async function mockControl(req, url, body) {
   }
   if (url.pathname === '/__mock/gmail/inbox') { mock.inbox.push(JSON.parse(body)); return { ok: true } }
   if (url.pathname === '/__mock/gmail/sent') return mock.sent
+  if (url.pathname === '/__mock/chromeos') { const b = JSON.parse(body); if (b.devices) mock.chromeos = b.devices; Object.assign(mock, { chromeosDenied: !!b.chromeosDenied, chromeosForbidden: !!b.chromeosForbidden }); return { ok: true } }
   if (url.pathname === '/__mock/gmail/mode') { Object.assign(mock, JSON.parse(body)); return { ok: true } }
   if (url.pathname === '/__mock/cron') {
     const { cron, minute = 0 } = JSON.parse(body)

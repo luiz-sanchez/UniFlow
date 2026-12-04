@@ -55,6 +55,7 @@ const RESOURCE_MODULE = {
   journey: 'team',
   shifts: 'team', // Time → Escala
   inventory: 'inventory', // Inventário → Brain
+  chromebooks: 'inventory', // Inventário → Chromebooks (cópia do Google Admin)
   'glpi-backlog': 'tickets',
   'glpi-total': 'tickets',
   kb: 'kb', // Gestão usa a mesma rota com category=gestao — ver moduleForRequest
