@@ -107,6 +107,9 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
 - **Limite de tentativas** (`lib/rateLimit.js`, `ratelimits` no wrangler.jsonc): login 60/min por IP (a escola sai por um IP só),
   ver/copiar senha (Cofre/VLANs) e ticket de download 30/min por pessoa → 429. Não é na API toda (o tempo real faz muita leitura).
   O workers.dev não tem zona, então as regras de rate limit do painel (WAF) não servem — por isso é no código.
+- **O que foi aprovado não muda** (04/12/2026, achado da revisão de segurança geral): depois da 1ª decisão de aprovador, Compras
+  trava item/descrição/quantidade/valor/link (409; chamado, local, observação, mês seguem editáveis; vale até pro Super Admin) e
+  Aprovações não trocam/removem o anexo. Teste: `approval-lock-e2e.mjs`.
 - Pendente (não feito): `react-router` 7 (corrige o redirecionamento aberto do audit) / `vite` 8. Avisos "altos" do `npm audit` no servidor vêm do `@cloudflare/puppeteer` (pacotes Node que não rodam no Worker).
 
 ## Permissões (cargos × departamentos) — decisões do Luiz
