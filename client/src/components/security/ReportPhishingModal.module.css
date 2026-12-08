@@ -1,0 +1,29 @@
+.switch { display: flex; gap: 18px; border-bottom: 1px solid var(--border); margin: -4px 0 16px; }
+.switch button { all: unset; cursor: pointer; padding: 6px 0 9px; font-size: 14px; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.switch button:hover { color: var(--text); }
+.switch button.on { color: var(--text); border-bottom-color: var(--brand); font-weight: 500; }
+.lead { margin: 0 0 14px; font-size: 13.5px; color: var(--text-muted); line-height: 1.5; }
+.tip { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 14px; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+.tip svg { flex: none; margin-top: 2px; color: var(--warning-text); }
+.error { margin: 0 0 10px; font-size: 13px; color: var(--danger-text); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.muted { color: var(--text-muted); font-size: 14px; margin: 8px 0; }
+
+.done { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 12px 8px 4px; }
+.done svg { color: var(--success-text); }
+.done p { margin: 0; max-width: 42ch; line-height: 1.55; font-size: 14px; color: var(--text-muted); }
+.done p strong { color: var(--text); font-size: 15px; }
+.doneActions { display: flex; gap: 8px; margin-top: 12px; }
+
+.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; max-height: 420px; overflow-y: auto; }
+.list li { padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+.list li + li { border-top: 1px solid var(--border); }
+.itemHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.itemTitle { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.meta { font-size: 12.5px; color: var(--text-muted); }
+.answer { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+.tag { flex: none; font-size: 12px; padding: 2px 9px; border-radius: 99px; font-weight: 500; white-space: nowrap; }
+.wait { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
+.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger-text); }
+.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success-text); }
+.info { background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--info-text); }

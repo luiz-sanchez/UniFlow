@@ -30,6 +30,9 @@ import teamKudosRoutes from './routes/teamKudos.js'
 import offboardingRoutes from './routes/offboarding.js'
 import assetLifeRoutes from './routes/assetLife.js'
 import repairsRoutes from './routes/repairs.js'
+import securityRoutes, { runSecurityReminders } from './routes/security.js'
+import phishingReportsRoutes from './routes/phishingReports.js'
+import { syncGoogleAlerts, alertsConfigured, claimAlertsSync } from './lib/googleAlerts.js'
 import vaultRoutes from './routes/vault.js'
 import vlansRoutes from './routes/vlans.js'
 import equipmentLoansRoutes from './routes/equipmentLoans.js'
@@ -275,6 +278,8 @@ app.route('/api/inventory', inventoryRoutes)
 app.route('/api/chromebooks', chromebooksRoutes)
 app.route('/api/asset-life', assetLifeRoutes)
 app.route('/api/repairs', repairsRoutes)
+app.route('/api/security', securityRoutes)
+app.route('/api/phishing-reports', phishingReportsRoutes)
 app.route('/api/developments', developmentsRoutes)
 app.route('/api/lab-incidents', labIncidentsRoutes)
 app.route('/api/lab-inspections', labInspectionsRoutes)
@@ -343,6 +348,15 @@ export default {
           .catch(e => console.error('Gmail inbox sync error', e.message))
       }
 
+      // Alertas da Central de alertas do Google (Gestão → Segurança): minutos 1/16/31/46.
+      // Nesse minuto as filas do GLPI esperam (limite de subrequests), como na leitura de e-mails.
+      const readAlerts = !readMail && minute % 15 === 1 && alertsConfigured(env)
+      if (readAlerts && await claimAlertsSync(db).catch(() => false)) {
+        await syncGoogleAlerts(env, db)
+          .then(r => { if (r.ok && r.fresh > 0) return broadcastLive(env, { r: 'security' }) })
+          .catch(e => console.error('Google alerts sync error', e.message))
+      }
+
       if (glpiOn) await runGlpiBacklogSync(env, db).catch(e => console.error('GLPI backlog sync error', e.message))
 
       // Filas grandes do GLPI processadas aos poucos, um lote por minuto (o
@@ -353,7 +367,7 @@ export default {
       // Com as duas flags desligadas isso custa 1 consulta ao banco por minuto.
       // No minuto em que leu os e-mails, pula as filas (limite de subrequests);
       // elas só atrasam 1 minuto.
-      if (!readMail && glpiOn) {
+      if (!readMail && !readAlerts && glpiOn) {
         await processGlpiQueues(env, db).catch(e => console.error('GLPI queues error', e.message))
       }
     }
@@ -380,6 +394,10 @@ export default {
       const when = new Date(event.scheduledTime || Date.now())
       if (when.getUTCHours() === 6 && when.getUTCMinutes() < 15) {
         await purgeAuditLogs(db).catch(e => console.error('Audit purge error', e.message))
+      }
+      // 11:00 UTC = 08:00 de Brasília: aviso de item de Segurança atrasado (1 por prazo).
+      if (when.getUTCHours() === 11 && when.getUTCMinutes() < 15) {
+        await runSecurityReminders(db).catch(e => console.error('Security reminders error', e.message))
       }
     }
 

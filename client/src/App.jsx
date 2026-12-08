@@ -43,6 +43,7 @@ const InventoryPage = lazyPage(() => import('./pages/InventoryPage'))
 const ChromebooksPage = lazyPage(() => import('./pages/ChromebooksPage'))
 const AssetLifePage = lazyPage(() => import('./pages/AssetLifePage'))
 const RepairsPage = lazyPage(() => import('./pages/RepairsPage'))
+const SecurityPage = lazyPage(() => import('./pages/SecurityPage'))
 const TeacherPortalPage = lazyPage(() => import('./pages/TeacherPortalPage'))
 const ChromebookRequestsPage = lazyPage(() => import('./pages/ChromebookRequestsPage'))
 
@@ -112,6 +113,7 @@ export default function App() {
           <Route path="gestao/desenvolvimentos" element={<RequireModule module="gestao"><DevelopmentsPage /></RequireModule>} />
           <Route path="gestao/desenvolvimentos/:id" element={<RequireModule module="gestao"><DevelopmentsPage /></RequireModule>} />
           <Route path="gestao/cases-de-sucesso" element={<RequireModule module="gestao"><SuccessCasesPage /></RequireModule>} />
+          <Route path="gestao/seguranca" element={<RequireModule module="security"><SecurityPage /></RequireModule>} />
           <Route path="gestao/vlans" element={<Navigate to="/gestao/vlans/matriz" replace />} />
           <Route path="gestao/vlans/:site" element={<RequireModule module="vlans"><VlansPage /></RequireModule>} />
           <Route path="aprovacoes" element={<RequireModule module="approvals"><ApprovalsPage /></RequireModule>} />

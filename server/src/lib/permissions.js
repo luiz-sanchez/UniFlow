@@ -35,6 +35,7 @@ export const MODULES = [
   // continua valendo e dá "editar" nos dois. Auditor não vê (só pela lista).
   { key: 'vault', label: 'Cofre de Senhas', hint: 'Ver = consultar e copiar senhas; Editar = cadastrar, mudar e excluir' },
   { key: 'vlans', label: 'VLANs', hint: 'Segmentação de rede e senhas do Wi-Fi' },
+  { key: 'security', label: 'Segurança', hint: 'Checklist com prazos, e-mails suspeitos e alertas do Google Admin' },
 ]
 // Módulos com senha: fora do "lê tudo" do Auditor.
 const SECRET_MODULES = ['vault', 'vlans']
@@ -59,6 +60,7 @@ const RESOURCE_MODULE = {
   chromebooks: 'inventory', // Inventário → Chromebooks (cópia do Google Admin)
   'asset-life': 'inventory', // Inventário → Vida útil (por modelo)
   repairs: 'inventory', // Inventário → Consertos e garantia
+  security: 'security', // Gestão → Segurança (reportar e-mail suspeito fica em /api/phishing-reports, aberto a todos)
   'glpi-backlog': 'tickets',
   'glpi-total': 'tickets',
   kb: 'kb', // Gestão usa a mesma rota com category=gestao — ver moduleForRequest

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useNotificationStore } from '../../store/notificationStore'
 import { useAuthStore } from '../../store/authStore'
 import { useTheme } from '../../hooks/useTheme'
@@ -8,6 +8,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import { useDepartmentStore, getDeptView, setDeptView } from '../../store/departmentStore'
 import { parseDbTimestamp } from '../../utils/formatDuration'
 import GoTo from './GoTo'
+import ReportPhishingModal from '../security/ReportPhishingModal'
 import s from './Topbar.module.css'
 
 function IconMenu() {
@@ -54,7 +55,7 @@ function IconBell() {
 }
 
 // Recursos da API (1º pedaço do caminho) cujas rotas criam notificação no servidor
-const NOTIFYING_RESOURCES = ['boards', 'approvals', 'purchase-requests', 'teacher']
+const NOTIFYING_RESOURCES = ['boards', 'approvals', 'purchase-requests', 'teacher', 'security', 'phishing-reports']
 
 export default function Topbar({ onMenuClick }) {
   const [showNotifs, setShowNotifs] = useState(false)
@@ -66,6 +67,18 @@ export default function Topbar({ onMenuClick }) {
   const ref = useRef()
   const accRef = useRef()
   const location = useLocation()
+  const navigate = useNavigate()
+  // "Reportar e-mail suspeito": 'form' | 'list' | null. O aviso de resposta da TI no
+  // sininho leva a "?reportar=meus" (abre "Seus reportes" em qualquer tela).
+  const [reporting, setReporting] = useState(null)
+  useEffect(() => {
+    const p = new URLSearchParams(location.search)
+    const r = p.get('reportar')
+    if (!r) return
+    setReporting(r === 'meus' ? 'list' : 'form')
+    p.delete('reportar')
+    navigate({ pathname: location.pathname, search: p.toString() ? `?${p}` : '' }, { replace: true })
+  }, [location.search]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { fetch() }, [location.pathname])
   // Antes era setInterval fixo de 30s independente da aba estar visível —
@@ -207,6 +220,10 @@ export default function Topbar({ onMenuClick }) {
                 {theme === 'dark' ? <IconSun /> : <IconMoon />}
                 {theme === 'dark' ? 'Usar o tema claro' : 'Usar o tema escuro'}
               </button>
+              <button type="button" role="menuitem" className={s.accItem} onClick={() => { setShowAccount(false); setReporting('form') }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /><path d="M12 8v4" /><path d="M12 16h.01" /></svg>
+                Reportar e-mail suspeito
+              </button>
               {/* Sair = sai do UniFlow E da conta Google (decisão do Luiz, 19/11/2026: a próxima entrada pede a senha) */}
               <button type="button" role="menuitem" className={`${s.accItem} ${s.accOut}`} onClick={() => logout('google')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>
@@ -216,6 +233,7 @@ export default function Topbar({ onMenuClick }) {
           )}
         </div>
       </div>
+      {reporting && <ReportPhishingModal startOnList={reporting === 'list'} onClose={() => setReporting(null)} />}
     </header>
   )
 }

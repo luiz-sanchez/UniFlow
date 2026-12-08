@@ -97,13 +97,14 @@ if (process.env.RATE_LIMIT) {
 //   POST /__mock/gmail/inbox  {id, threadId, from, subject, text?, html?}  → põe na caixa
 //   GET  /__mock/gmail/sent                                               → enviados
 //   POST /__mock/gmail/mode   {oauthCanRead, oauthBroken, saSendDenied}   → falhas do Google de propósito
-//   POST /__mock/cron         {cron, minute}                              → roda o scheduled()
+//   POST /__mock/cron         {cron, minute, hour?}                            → roda o scheduled()
 //   GET  /__mock/setting?key=  ·  POST /__mock/setting {key, value}       → lê / grava app_settings
 //   POST /__mock/sql          {sql, args?}                               → roda SQL e devolve as linhas
 //   POST /__mock/gchat/dms {email: space}  ·  GET /__mock/gchat/sent       → Google Chat
 //   POST /__mock/gchat-token {aud}                                       → token de evento do Chat
 //   POST /__mock/chromeos {devices?, chromeosDenied?, chromeosForbidden?, chromeosApiOff?} → Chromebooks do Google Admin
-const mock = { sent: [], inbox: [], oauthCanRead: true, oauthBroken: false, saSendDenied: false, chatDms: {}, chatSent: [], chatLookups: 0, chromeos: [], chromeosDenied: false, chromeosForbidden: false, chromeosApiOff: false }
+//   POST /__mock/alerts {alerts?, alertsDenied?, alertsForbidden?} → Central de alertas do Google (GET devolve {calls})
+const mock = { sent: [], inbox: [], oauthCanRead: true, oauthBroken: false, saSendDenied: false, chatDms: {}, chatSent: [], chatLookups: 0, chromeos: [], chromeosDenied: false, chromeosForbidden: false, chromeosApiOff: false, alerts: [], alertsDenied: false, alertsForbidden: false, alertsCalls: 0 }
 if (process.env.MOCK_GMAIL) {
   const { generateKeyPairSync } = await import('node:crypto')
   Object.assign(env, {
@@ -124,6 +125,7 @@ if (process.env.MOCK_GMAIL) {
         return mock.oauthBroken ? json({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }, 400) : json({ access_token: 'oauth-token' })
       }
       const scope = JSON.parse(Buffer.from(body.get('assertion').split('.')[1], 'base64url').toString()).scope || ''
+      if (mock.alertsDenied && scope.includes('apps.alerts')) return json({ error: 'unauthorized_client', error_description: 'Client is unauthorized to retrieve access tokens using this method.' }, 401)
       if (mock.chromeosDenied && scope.includes('device.chromeos')) return json({ error: 'unauthorized_client', error_description: 'Client is unauthorized to retrieve access tokens using this method, or client not authorized for any of the scopes requested.' }, 401)
       if (mock.saSendDenied && scope.includes('gmail.send')) return json({ error: 'unauthorized_client', error_description: 'Client is unauthorized to retrieve access tokens using this method.' }, 401)
       return json({ access_token: scope.includes('gmail.send') ? 'sa-send-token' : 'sa-token' })
@@ -141,6 +143,13 @@ if (process.env.MOCK_GMAIL) {
       const start = Number(url.searchParams.get('pageToken') || 0)
       const page = mock.chromeos.slice(start, start + 2)
       return json({ chromeosdevices: page, ...(start + 2 < mock.chromeos.length ? { nextPageToken: String(start + 2) } : {}) })
+    }
+    // Central de alertas de mentira: devolve os alertas criados depois do filtro createTime >= "..."
+    if (url.host === 'alertcenter.googleapis.com') {
+      mock.alertsCalls++
+      if (mock.alertsForbidden) return json({ error: { code: 403, message: 'The caller does not have permission' } }, 403)
+      const since = (url.searchParams.get('filter') || '').match(/"([^"]+)"/)?.[1] || ''
+      return json({ alerts: mock.alerts.filter(a => !since || a.createTime >= since) })
     }
     if (url.host === 'chat.googleapis.com') {
       // spaces.setup como a conta da T.I.: cria/devolve a conversa 1:1 (e-mail desconhecido = 400)
@@ -217,10 +226,16 @@ async function mockControl(req, url, body) {
   if (url.pathname === '/__mock/gmail/inbox') { mock.inbox.push(JSON.parse(body)); return { ok: true } }
   if (url.pathname === '/__mock/gmail/sent') return mock.sent
   if (url.pathname === '/__mock/chromeos') { const b = JSON.parse(body); if (b.devices) mock.chromeos = b.devices; Object.assign(mock, { chromeosDenied: !!b.chromeosDenied, chromeosForbidden: !!b.chromeosForbidden, chromeosApiOff: !!b.chromeosApiOff }); return { ok: true } }
+  if (url.pathname === '/__mock/alerts') {
+    if (req.method === 'GET') return { calls: mock.alertsCalls }
+    const b = JSON.parse(body); if (b.alerts) mock.alerts = b.alerts
+    Object.assign(mock, { alertsDenied: !!b.alertsDenied, alertsForbidden: !!b.alertsForbidden }); return { ok: true }
+  }
   if (url.pathname === '/__mock/gmail/mode') { Object.assign(mock, JSON.parse(body)); return { ok: true } }
   if (url.pathname === '/__mock/cron') {
-    const { cron, minute = 0 } = JSON.parse(body)
+    const { cron, minute = 0, hour } = JSON.parse(body)
     const at = new Date(); at.setUTCMinutes(minute)
+    if (hour != null) at.setUTCHours(hour)
     await worker.scheduled({ cron, scheduledTime: at.getTime() }, env, ctx)
     return { ok: true }
   }

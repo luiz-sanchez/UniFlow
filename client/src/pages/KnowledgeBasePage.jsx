@@ -206,7 +206,8 @@ export default function KnowledgeBasePage({ mode }) {
   const [articles, setArticles] = useState(null)
   const [loading, setLoading] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState('')
-  const [search, setSearch] = useState('')
+  // ?busca=PRC-TI-013 (links da tela Segurança para a política)
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('busca') || '')
   const [editing, setEditing] = useState(null) // null = fechado, {} = novo, artigo = editar
   const [copiedId, setCopiedId] = useState(null)
   const [selectedId, setSelectedId] = useState(null)

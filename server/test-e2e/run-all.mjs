@@ -11,9 +11,9 @@ const BASE = 'http://127.0.0.1:8799'
 
 // Ordem importa: `security` e `download-ticket` derrubam a sessão de usuários de teste.
 const GROUPS = [
-  { env: {}, suites: ['roles', 'dept', 'developments', 'lab-incidents', 'lab-inspections', 'printer-supplies', 'success-cases', 'dept-modules', 'labels', 'machine-standards', 'kudos', 'shifts', 'inventory', 'asset-life', 'repairs', 'teacher-portal', 'approval-lock', 'journey', 'offboarding', 'audit', 'security', 'download-ticket', 'secret-roles'] },
+  { env: {}, suites: ['roles', 'dept', 'developments', 'lab-incidents', 'lab-inspections', 'printer-supplies', 'success-cases', 'dept-modules', 'labels', 'machine-standards', 'kudos', 'shifts', 'inventory', 'asset-life', 'repairs', 'security-center', 'teacher-portal', 'approval-lock', 'journey', 'offboarding', 'audit', 'security', 'download-ticket', 'secret-roles'] },
   { env: { RATE_LIMIT: '1' }, suites: ['secrets'] },
-  { env: { MOCK_GMAIL: '1' }, suites: ['loan-replies', 'gchat', 'email-send', 'chromebooks'] },
+  { env: { MOCK_GMAIL: '1' }, suites: ['loan-replies', 'gchat', 'email-send', 'chromebooks', 'google-alerts'] },
 ]
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
