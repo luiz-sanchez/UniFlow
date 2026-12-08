@@ -111,3 +111,15 @@
   color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
 }
 .cancelBtn:hover { color: var(--danger-text); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+
+/* ── Apps para usar nas aulas ── */
+.sectionHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ghostBtn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.ghostBtn:hover { border-color: color-mix(in srgb, var(--brand) 45%, transparent); }
+.search { max-width: 360px; }
+.subTitle { margin: 8px 0 0; font-size: 1rem; font-weight: 600; }
+.rowTitle a { color: var(--text); text-decoration: none; }
+.rowTitle a:hover { color: var(--brand); text-decoration: underline; }
+.moreBtn { align-self: flex-start; border: 0; background: none; padding: 4px 0; color: var(--brand); font: inherit; font-size: 13.5px; cursor: pointer; }
+.moreBtn:hover { text-decoration: underline; }

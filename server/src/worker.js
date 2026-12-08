@@ -32,6 +32,7 @@ import assetLifeRoutes from './routes/assetLife.js'
 import repairsRoutes from './routes/repairs.js'
 import securityRoutes, { runSecurityReminders } from './routes/security.js'
 import phishingReportsRoutes from './routes/phishingReports.js'
+import appCatalogRoutes from './routes/appCatalog.js'
 import { syncGoogleAlerts, alertsConfigured, claimAlertsSync } from './lib/googleAlerts.js'
 import vaultRoutes from './routes/vault.js'
 import vlansRoutes from './routes/vlans.js'
@@ -280,6 +281,7 @@ app.route('/api/asset-life', assetLifeRoutes)
 app.route('/api/repairs', repairsRoutes)
 app.route('/api/security', securityRoutes)
 app.route('/api/phishing-reports', phishingReportsRoutes)
+app.route('/api/app-catalog', appCatalogRoutes)
 app.route('/api/developments', developmentsRoutes)
 app.route('/api/lab-incidents', labIncidentsRoutes)
 app.route('/api/lab-inspections', labInspectionsRoutes)

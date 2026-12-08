@@ -55,7 +55,7 @@ function IconBell() {
 }
 
 // Recursos da API (1º pedaço do caminho) cujas rotas criam notificação no servidor
-const NOTIFYING_RESOURCES = ['boards', 'approvals', 'purchase-requests', 'teacher', 'security', 'phishing-reports']
+const NOTIFYING_RESOURCES = ['boards', 'approvals', 'purchase-requests', 'teacher', 'security', 'phishing-reports', 'app-catalog']
 
 export default function Topbar({ onMenuClick }) {
   const [showNotifs, setShowNotifs] = useState(false)

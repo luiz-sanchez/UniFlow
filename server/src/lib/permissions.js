@@ -36,6 +36,9 @@ export const MODULES = [
   { key: 'vault', label: 'Cofre de Senhas', hint: 'Ver = consultar e copiar senhas; Editar = cadastrar, mudar e excluir' },
   { key: 'vlans', label: 'VLANs', hint: 'Segmentação de rede e senhas do Wi-Fi' },
   { key: 'security', label: 'Segurança', hint: 'Checklist com prazos, e-mails suspeitos e alertas do Google Admin' },
+  // Apps aprovados: consultar e pedir análise é aberto a todos (rota /api/app-catalog, fora do portão);
+  // o cargo decide quem vê a tela no menu (ver) e quem analisa (editar).
+  { key: 'apps', label: 'Apps aprovados', hint: 'Ver = consultar o catálogo; Editar = analisar e decidir os apps' },
 ]
 // Módulos com senha: fora do "lê tudo" do Auditor.
 const SECRET_MODULES = ['vault', 'vlans']

@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0085). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0086). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -339,6 +339,17 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   (códigos not_authorized/forbidden/api_disabled → passo a passo na tela). Grave (lista `GRAVE` ou severidade HIGH) e novo = sininho dos
   Super Admins (máx. 6 + resumo) + Google Chat se `gchat_loans_enabled`; a 1ª leitura guarda 30 dias sem avisar. "Visto" por alerta.
   Testes: `security-center-e2e.mjs` e `google-alerts-e2e.mjs` (grupo MOCK_GMAIL, `POST /__mock/alerts`; `/__mock/cron` aceita `hour`).
+- **Gestão → Apps aprovados** (08/12/2026, migração 0086; ideia 6 da pesquisa; `routes/appCatalog.js`, `AppCatalogPage.jsx`,
+  `utils/appCatalog.js`, rota `/gestao/apps` com `?app=<id>`, módulo NOVO `apps` — Super Admin/Gestor/Analista/Resp. Impressoras editam,
+  Colaborador/Auditor veem, Professor none): catálogo dos apps/sites liberados para usar com alunos. `app_catalog` (categoria, para quem,
+  idade mínima, custo, situação aprovado | restricoes | analise | nao_aprovado, restrição/motivo obrigatório nos dois do meio, análise de
+  privacidade = 7 perguntas Sim/Não/Não sei em JSON, revisão em 1 ano por padrão). As perguntas e o que acende alerta ficam em
+  `PRIVACY_QUESTIONS` (front). **Consultar e pedir análise = TODO mundo logado** (recurso fora do `RESOURCE_MODULE`; a rota confere
+  `apps=edit` só para cadastrar/decidir) — inclusive o Professor, pela seção "Apps para usar nas aulas" do Portal (lista os aprovados +
+  "Meus pedidos"). Pedido (`POST /requests`, 10/dia, nome repetido = 409 com o id) avisa no sininho quem analisa; decidir avisa quem
+  pediu (Professor não tem sininho → vê em "Meus pedidos"). Quem não analisa não vê quem pediu os dos outros. 5 apps do Google já
+  aprovados na migração. Na lista só alerta de privacidade VERMELHO aparece (os âmbar, tipo "dados fora do Brasil", só no detalhe).
+  Teste: `app-catalog-e2e.mjs`.
 - **Base de Conhecimento → Padronização de máquinas** (`routes/machineStandards.js`, `components/kb/MachineStandards.jsx`, aba própria
   dentro de `KnowledgeBasePage`, recurso `/api/machine-standards` no módulo `kb`, sem departamento): processador/RAM/extra mínimos por
   **cargo** e exceções por **setor** (o setor vale para qualquer cargo dele). Os 5 perfis da apresentação vieram na migração 0060.

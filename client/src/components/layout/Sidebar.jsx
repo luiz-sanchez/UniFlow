@@ -210,7 +210,7 @@ const EQUIPMENT_LOANS_PATHS = ['/emprestimo-equipamentos/sede', '/emprestimo-equ
 const COMPANIES_PATHS = ['/empresas/colegio-ser', '/empresas/unifecaf', '/link-internet', '/parceiros']
 const TEAM_PATHS = ['/time/desempenho', '/time/organograma', '/time/jornada']
 const FLOWS_PATHS = ['/aprovacoes']
-const GESTAO_PATHS = ['/gestao/documentos', '/gestao/cofre-senhas', '/gestao/cases-de-sucesso', '/gestao/seguranca']
+const GESTAO_PATHS = ['/gestao/documentos', '/gestao/cofre-senhas', '/gestao/cases-de-sucesso', '/gestao/seguranca', '/gestao/apps']
 const VISIBLE_BOARDS_LIMIT = 6
 
 export default function Sidebar({ mobileOpen, onClose }) {
@@ -750,12 +750,12 @@ export default function Sidebar({ mobileOpen, onClose }) {
           )}
           </>
           )}
-          {(can('gestao') || can('vault') || can('vlans') || can('security')) && (
+          {(can('gestao') || can('vault') || can('vlans') || can('security') || can('apps')) && (
           <>
           <button
             type="button"
             className={`${s.navGroupHeader} ${gestaoActive ? s.active : ''}`}
-            onClick={() => showLabels ? setGestaoOpen(o => !o) : navigate(can('gestao') ? '/gestao/documentos' : can('vault') ? '/gestao/cofre-senhas' : can('security') ? '/gestao/seguranca' : '/gestao/vlans')}
+            onClick={() => showLabels ? setGestaoOpen(o => !o) : navigate(can('gestao') ? '/gestao/documentos' : can('vault') ? '/gestao/cofre-senhas' : can('security') ? '/gestao/seguranca' : can('apps') ? '/gestao/apps' : '/gestao/vlans')}
             aria-expanded={showLabels ? gestaoOpen : undefined}
             aria-label={showLabels ? undefined : 'Gestão'}
           >
@@ -782,6 +782,11 @@ export default function Sidebar({ mobileOpen, onClose }) {
               {can('vault') && (
                 <NavLink to="/gestao/cofre-senhas" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
                   <span>Cofre de Senhas</span>
+                </NavLink>
+              )}
+              {can('apps') && (
+                <NavLink to="/gestao/apps" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
+                  <span>Apps aprovados</span>
                 </NavLink>
               )}
               {can('security') && (

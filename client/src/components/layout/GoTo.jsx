@@ -37,6 +37,7 @@ const PAGES = [
   ['Inventário: Consertos', '/inventario/consertos', 'inventory', 'assistência garantia defeito manutenção problemático'],
   ['Inventário: Vida útil', '/inventario/vida-util', 'inventory', 'troca orçamento verba compra obsoleto'],
   ['Cases de Sucesso', '/gestao/cases-de-sucesso', 'gestao', 'diretoria apresentação'],
+  ['Apps aprovados', '/gestao/apps', 'apps', 'catálogo aplicativos sites lgpd privacidade ferramentas aula'],
   ['Segurança', '/gestao/seguranca', 'security', 'checklist phishing golpe e-mail suspeito alertas google admin backup mfa'],
   ['Documentos de gestão', '/gestao/documentos', 'gestao', 'contratos relatórios'],
   ['Desenvolvimentos', '/gestao/desenvolvimentos', 'gestao', 'sistemas'],

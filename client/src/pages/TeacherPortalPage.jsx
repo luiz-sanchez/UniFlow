@@ -4,6 +4,9 @@ import { useAuthStore } from '../store/authStore'
 import { confirmDialog } from '../store/dialogStore'
 import ConfirmDialogHost from '../components/common/ConfirmDialogHost'
 import LineIcon from '../components/common/LineIcon'
+import { RequestAppModal } from './AppCatalogPage'
+import { APP_STATUS, APP_CATEGORIES, hostOf } from '../utils/appCatalog'
+import { safeHref } from '../utils/safeHref'
 import s from './TeacherPortalPage.module.css'
 
 // Portal do Professor: tela única de quem tem o cargo Professor (sem o menu do
@@ -147,6 +150,8 @@ export default function TeacherPortalPage() {
                 ))}
               </ul>
             </section>
+
+            <AppsSection />
           </>
         )}
         {!data && !loadError && <p className={s.empty}>Carregando…</p>}
@@ -296,5 +301,78 @@ function TicketForm({ data, onDone, onCancel }) {
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Fechar</button>
       </div>
     </form>
+  )
+}
+
+// Apps que podem ser usados nas aulas (catálogo da TI) + pedir análise de um app novo.
+// Carrega uma vez ao abrir (sem tempo real, como o resto do portal).
+const normText = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+function AppsSection() {
+  const [items, setItems] = useState(null)
+  const [q, setQ] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [all, setAll] = useState(false)
+  const id = useId()
+  const load = useCallback(async () => {
+    try { setItems((await api.get('/app-catalog')).data.items) } catch { setItems([]) }
+  }, [])
+  useEffect(() => { load() }, [load])
+  if (!items) return null
+  const term = normText(q.trim())
+  const usable = items.filter(a => (a.status === 'aprovado' || a.status === 'restricoes') && (!term || normText(`${a.name} ${a.description || ''}`).includes(term)))
+  const shown = term || all ? usable : usable.slice(0, 6)
+  const mine = items.filter(a => a.mine)
+  return (
+    <section className={s.section} aria-labelledby="apps-aulas">
+      <div className={s.sectionHead}>
+        <h2 id="apps-aulas" className={s.sectionTitle}>Apps para usar nas aulas</h2>
+        <button type="button" className={s.ghostBtn} onClick={() => { setSent(false); setAsking(true) }}><LineIcon name="send" size={15} /> Pedir análise de um app</button>
+      </div>
+      <p className={s.empty}>A TI conferiu a privacidade destes apps. Use sempre a conta da escola. Não achou o que precisa? Peça a análise antes de usar com os alunos.</p>
+      {sent && <p className={s.notice} role="status"><LineIcon name="check" size={16} /> Pedido enviado. A resposta aparece aqui embaixo, em "Meus pedidos".</p>}
+      <input id={id} type="search" className={s.search} aria-label="Procurar app" placeholder="Procurar app…" value={q} onChange={e => setQ(e.target.value)} />
+      {usable.length === 0 && <p className={s.empty}>{term ? 'Nenhum app aprovado com esse nome. Peça a análise.' : 'Nenhum app no catálogo ainda.'}</p>}
+      <ul className={s.list}>
+        {shown.map(a => {
+          const href = safeHref(a.url)
+          const st = APP_STATUS[a.status]
+          return (
+            <li key={a.id} className={s.row}>
+              <span className={s.rowMain}>
+                <span className={s.rowTitle}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{a.name}</a> : a.name}</span>
+                <span className={s.rowMeta}>{[APP_CATEGORIES[a.category], hostOf(a.url), a.min_age != null && `a partir de ${a.min_age} anos`].filter(Boolean).join(' · ')}</span>
+                {a.status === 'restricoes' && a.restrictions && <span className={s.note}>{a.restrictions}</span>}
+              </span>
+              <span className={`${s.pill} ${s[st.tone]}`}>{a.status === 'restricoes' ? 'Com restrições' : st.label}</span>
+            </li>
+          )
+        })}
+      </ul>
+      {!term && !all && usable.length > shown.length && (
+        <button type="button" className={s.moreBtn} onClick={() => setAll(true)}>Ver todos os {usable.length} apps</button>
+      )}
+      {mine.length > 0 && (
+        <>
+          <h3 className={s.subTitle}>Meus pedidos</h3>
+          <ul className={s.list}>
+            {mine.map(a => {
+              const st = APP_STATUS[a.status] || APP_STATUS.analise
+              return (
+                <li key={a.id} className={s.row}>
+                  <span className={s.rowMain}>
+                    <span className={s.rowTitle}>{a.name}</span>
+                    {a.status === 'analise' ? <span className={s.rowMeta}>A TI ainda vai analisar.</span>
+                      : a.restrictions ? <span className={s.note}>{a.status === 'nao_aprovado' ? 'Motivo' : 'Como usar'}: {a.restrictions}</span> : null}
+                  </span>
+                  <span className={`${s.pill} ${s[st.tone]}`}>{st.label}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+      {asking && <RequestAppModal onClose={() => setAsking(false)} onSent={() => { setAsking(false); setSent(true); load() }} />}
+    </section>
   )
 }
