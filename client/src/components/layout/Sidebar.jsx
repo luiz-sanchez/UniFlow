@@ -210,7 +210,10 @@ const EQUIPMENT_LOANS_PATHS = ['/emprestimo-equipamentos/sede', '/emprestimo-equ
 const COMPANIES_PATHS = ['/empresas/colegio-ser', '/empresas/unifecaf', '/link-internet', '/parceiros']
 const TEAM_PATHS = ['/time/desempenho', '/time/organograma', '/time/jornada']
 const FLOWS_PATHS = ['/aprovacoes']
-const GESTAO_PATHS = ['/gestao/documentos', '/gestao/cofre-senhas', '/gestao/cases-de-sucesso', '/gestao/seguranca', '/gestao/ativos', '/gestao/apps']
+const GESTAO_PATHS = ['/gestao/documentos', '/gestao/cofre-senhas', '/gestao/cases-de-sucesso']
+// Grupo Administração (08/12/2026, pedido do Luiz): o painel do Admin + Apps aprovados,
+// Segurança e Ativos e riscos. Os endereços continuam em /gestao/... (links do sininho).
+const ADMIN_PATHS = ['/admin', '/gestao/apps', '/gestao/seguranca', '/gestao/ativos']
 const VISIBLE_BOARDS_LIMIT = 6
 
 export default function Sidebar({ mobileOpen, onClose }) {
@@ -253,6 +256,10 @@ export default function Sidebar({ mobileOpen, onClose }) {
   const [devsOpen, setDevsOpen] = useState(devsActive)
   const gestaoActive = GESTAO_PATHS.includes(location.pathname) || vlansActive || devsActive
   const [gestaoOpen, setGestaoOpen] = useState(gestaoActive)
+  const isAdminPanel = user?.system_role === 'super_admin' || user?.system_role === 'auditor'
+  const adminActive = ADMIN_PATHS.includes(location.pathname)
+  const [adminOpen, setAdminOpen] = useState(adminActive)
+  useEffect(() => { if (adminActive) setAdminOpen(true) }, [location.pathname])
   const boardsActive = location.pathname.startsWith('/boards/')
   const [boardsListOpen, setBoardsListOpen] = useState(boardsActive)
 
@@ -750,12 +757,12 @@ export default function Sidebar({ mobileOpen, onClose }) {
           )}
           </>
           )}
-          {(can('gestao') || can('vault') || can('vlans') || can('security') || can('apps')) && (
+          {(can('gestao') || can('vault') || can('vlans')) && (
           <>
           <button
             type="button"
             className={`${s.navGroupHeader} ${gestaoActive ? s.active : ''}`}
-            onClick={() => showLabels ? setGestaoOpen(o => !o) : navigate(can('gestao') ? '/gestao/documentos' : can('vault') ? '/gestao/cofre-senhas' : can('security') ? '/gestao/seguranca' : can('apps') ? '/gestao/apps' : '/gestao/vlans')}
+            onClick={() => showLabels ? setGestaoOpen(o => !o) : navigate(can('gestao') ? '/gestao/documentos' : can('vault') ? '/gestao/cofre-senhas' : '/gestao/vlans')}
             aria-expanded={showLabels ? gestaoOpen : undefined}
             aria-label={showLabels ? undefined : 'Gestão'}
           >
@@ -782,21 +789,6 @@ export default function Sidebar({ mobileOpen, onClose }) {
               {can('vault') && (
                 <NavLink to="/gestao/cofre-senhas" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
                   <span>Cofre de Senhas</span>
-                </NavLink>
-              )}
-              {can('apps') && (
-                <NavLink to="/gestao/apps" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
-                  <span>Apps aprovados</span>
-                </NavLink>
-              )}
-              {can('security') && (
-                <NavLink to="/gestao/seguranca" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
-                  <span>Segurança</span>
-                </NavLink>
-              )}
-              {can('security') && (
-                <NavLink to="/gestao/ativos" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
-                  <span>Ativos e riscos</span>
                 </NavLink>
               )}
               {can('vlans') && (
@@ -852,11 +844,48 @@ export default function Sidebar({ mobileOpen, onClose }) {
           )}
           </>
           )}
-          {(user?.system_role === 'super_admin' || user?.system_role === 'auditor') && (
-            <NavLink to="/admin" className={({ isActive }) => `${s.navItem} ${isActive ? s.active : ''}`} aria-label={showLabels ? undefined : 'Administração'}>
-              <span className={s.navIcon}><IconShield /></span>
-              {showLabels && <span>Administração</span>}
-            </NavLink>
+          {(isAdminPanel || can('apps') || can('security')) && (
+          <>
+          <button
+            type="button"
+            className={`${s.navGroupHeader} ${adminActive ? s.active : ''}`}
+            onClick={() => showLabels ? setAdminOpen(o => !o) : navigate(isAdminPanel ? '/admin' : can('security') ? '/gestao/seguranca' : '/gestao/apps')}
+            aria-expanded={showLabels ? adminOpen : undefined}
+            aria-label={showLabels ? undefined : 'Administração'}
+          >
+            <span className={s.navIcon}><IconShield /></span>
+            {showLabels && (
+              <>
+                <span>Administração</span>
+                <span className={`${s.navGroupChevron} ${adminOpen ? s.open : ''}`}><IconChevronSmall open={adminOpen} /></span>
+              </>
+            )}
+          </button>
+          {showLabels && adminOpen && (
+            <div className={s.navSubList}>
+              {isAdminPanel && (
+                <NavLink end to="/admin" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
+                  <span>Usuários e configurações</span>
+                </NavLink>
+              )}
+              {can('apps') && (
+                <NavLink to="/gestao/apps" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
+                  <span>Apps aprovados</span>
+                </NavLink>
+              )}
+              {can('security') && (
+                <NavLink to="/gestao/seguranca" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
+                  <span>Segurança</span>
+                </NavLink>
+              )}
+              {can('security') && (
+                <NavLink to="/gestao/ativos" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
+                  <span>Ativos e riscos</span>
+                </NavLink>
+              )}
+            </div>
+          )}
+          </>
           )}
         </nav>
 

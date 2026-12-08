@@ -339,6 +339,9 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   (códigos not_authorized/forbidden/api_disabled → passo a passo na tela). Grave (lista `GRAVE` ou severidade HIGH) e novo = sininho dos
   Super Admins (máx. 6 + resumo) + Google Chat se `gchat_loans_enabled`; a 1ª leitura guarda 30 dias sem avisar. "Visto" por alerta.
   Testes: `security-center-e2e.mjs` e `google-alerts-e2e.mjs` (grupo MOCK_GMAIL, `POST /__mock/alerts`; `/__mock/cron` aceita `hour`).
+- **Menu "Administração" virou grupo** (08/12/2026, pedido do Luiz): "Usuários e configurações" (= /admin, Super Admin/Auditor) +
+  Apps aprovados, Segurança e Ativos e riscos (saíram do grupo Gestão; cada um aparece pela permissão do módulo, como antes). Os endereços
+  continuam `/gestao/apps|seguranca|ativos` (links já gravados no sininho). `ADMIN_PATHS` no `Sidebar.jsx`.
 - **Gestão → Apps aprovados** (08/12/2026, migração 0086; ideia 6 da pesquisa; `routes/appCatalog.js`, `AppCatalogPage.jsx`,
   `utils/appCatalog.js`, rota `/gestao/apps` com `?app=<id>`, módulo NOVO `apps` — Super Admin/Gestor/Analista/Resp. Impressoras editam,
   Colaborador/Auditor veem, Professor none): catálogo dos apps/sites liberados para usar com alunos. `app_catalog` (categoria, para quem,
