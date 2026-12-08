@@ -157,29 +157,8 @@ function Editor({ loan, defaultBuilding, onClose, onSaved }) {
     return () => clearTimeout(t)
   }, [form.location, roomNames, form.building])
 
-  // Busca o e-mail no diretório do Google Workspace pelo nome do
-  // solicitante (mesma busca do Gmail/Contatos, ver directory.js) — só
-  // preenche sozinho se o campo de e-mail ainda estiver vazio, e não
-  // sobrescreve se a pessoa já digitou um e-mail manualmente.
-  const [emailLookup, setEmailLookup] = useState(null) // 'loading' | 'not_found' | null
-  useEffect(() => {
-    const name = form.requester_name.trim()
-    if (form.requester_email.trim() || name.length < 4) { setEmailLookup(null); return }
-    setEmailLookup('loading')
-    const t = setTimeout(() => {
-      api.get('/directory/lookup', { params: { name } })
-        .then(r => {
-          if (r.data?.email) {
-            setForm(f => f.requester_email.trim() ? f : { ...f, requester_email: r.data.email })
-            setEmailLookup(null)
-          } else {
-            setEmailLookup('not_found')
-          }
-        })
-        .catch(() => setEmailLookup('not_found'))
-    }, 400)
-    return () => clearTimeout(t)
-  }, [form.requester_name])
+  // O e-mail NÃO é preenchido sozinho (pedido do Luiz, 08/12/2026): nem pelo
+  // diretório do Google nem pelo histórico do navegador (autoComplete="off").
 
   const pickFromInventory = item => {
     setForm(f => ({
@@ -218,7 +197,7 @@ function Editor({ loan, defaultBuilding, onClose, onSaved }) {
       <div style={{ display: 'flex', gap: 12 }}>
         <div className="form-group" style={{ flex: 1 }}>
           <label htmlFor="equipment-loans-nome-do-solicitante" className="label">Nome do solicitante</label>
-          <input id="equipment-loans-nome-do-solicitante" autoFocus value={form.requester_name} onChange={e => setForm(f => ({ ...f, requester_name: e.target.value }))} placeholder="Ex: Maria Silva" />
+          <input id="equipment-loans-nome-do-solicitante" autoFocus autoComplete="off" value={form.requester_name} onChange={e => setForm(f => ({ ...f, requester_name: e.target.value }))} placeholder="Ex: Maria Silva" />
         </div>
         <div className="form-group" style={{ flex: 1 }}>
           <label htmlFor="equipment-loans-data-do-emprestimo" className="label">Data do empréstimo</label>
@@ -227,10 +206,8 @@ function Editor({ loan, defaultBuilding, onClose, onSaved }) {
       </div>
       <div className="form-group">
         <label htmlFor="equipment-loans-email-opcional" className="label">Email (opcional)</label>
-        <input id="equipment-loans-email-opcional" type="email" value={form.requester_email} onChange={e => setForm(f => ({ ...f, requester_email: e.target.value }))} placeholder="nome@colegioser.com" />
+        <input id="equipment-loans-email-opcional" type="email" autoComplete="off" value={form.requester_email} onChange={e => setForm(f => ({ ...f, requester_email: e.target.value }))} placeholder="nome@colegioser.com" />
         {emailInvalid && <p role="alert" className={s.fileError}>{LOAN_EMAIL_ERROR}</p>}
-        {emailLookup === 'loading' && <p className={s.roomHint}><LineIcon name="search" /> Buscando e-mail no diretório…</p>}
-        {emailLookup === 'not_found' && <p className={s.roomHint}>Não achei esse nome no diretório — preenche manual.</p>}
         {!loan && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8, fontSize: 13, opacity: canSendEmail ? 1 : 0.5 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -477,7 +454,7 @@ function MessageModal({ loan, onClose, onEmailSaved }) {
       ) : (
         <div className="form-group">
           <label htmlFor="equipment-loans-nao-e-permitido-e-mail-d" className="label">{loan.requester_email ? `E-mail válido do solicitante (${loan.requester_email} não é permitido)` : 'E-mail do solicitante (esse empréstimo não tem)'}</label>
-          <input id="equipment-loans-nao-e-permitido-e-mail-d" type="email" value={to} onChange={e => setTo(e.target.value)} placeholder="nome@colegioser.com" />
+          <input id="equipment-loans-nao-e-permitido-e-mail-d" type="email" autoComplete="off" value={to} onChange={e => setTo(e.target.value)} placeholder="nome@colegioser.com" />
           {toInvalid && <p role="alert" className={s.fileError}>{LOAN_EMAIL_ERROR}</p>}
         </div>
       )}
