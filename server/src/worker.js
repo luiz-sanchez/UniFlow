@@ -27,6 +27,7 @@ import partnersRoutes from './routes/partners.js'
 import internetLinksRoutes from './routes/internetLinks.js'
 import orgChartRoutes from './routes/orgChart.js'
 import teamKudosRoutes from './routes/teamKudos.js'
+import offboardingRoutes from './routes/offboarding.js'
 import vaultRoutes from './routes/vault.js'
 import vlansRoutes from './routes/vlans.js'
 import equipmentLoansRoutes from './routes/equipmentLoans.js'
@@ -267,6 +268,7 @@ app.route('/api/room-schedule', roomScheduleRoutes)
 app.route('/api/directory', directoryRoutes)
 app.route('/api/journey', journeyRoutes)
 app.route('/api/shifts', shiftsRoutes)
+app.route('/api/offboarding', offboardingRoutes)
 app.route('/api/inventory', inventoryRoutes)
 app.route('/api/chromebooks', chromebooksRoutes)
 app.route('/api/developments', developmentsRoutes)

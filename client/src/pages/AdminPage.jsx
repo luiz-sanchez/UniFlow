@@ -228,6 +228,22 @@ export default function AdminPage() {
     }
   }
 
+  // Login bloqueado (Time → Saída de pessoa usa o mesmo): desfaz ou bloqueia aqui.
+  const toggleBlock = async (u) => {
+    const block = !u.blocked_at
+    const ok = await confirmDialog(block
+      ? `Bloquear o login de "${u.name}"? A sessão cai na hora e ela não consegue entrar de novo até você desbloquear.`
+      : `Desbloquear o login de "${u.name}"? Ela volta a entrar com o Google.`,
+      { title: block ? 'Bloquear login' : 'Desbloquear login', danger: block, confirmLabel: block ? 'Bloquear' : 'Desbloquear' })
+    if (!ok) return
+    try {
+      await api.post(`/admin/users/${u.id}/${block ? 'block' : 'unblock'}`)
+      setUsers(prev => prev.map(x => x.id === u.id ? { ...x, blocked_at: block ? new Date().toISOString() : null } : x))
+    } catch (e) {
+      await alertDialog(e.response?.data?.error || 'Não foi possível mudar o bloqueio.', { title: 'Erro', danger: true })
+    }
+  }
+
   // ── Departamentos ─────────────────────────────────────────
   const addDept = async () => {
     if (!newDept.name.trim()) return
@@ -485,7 +501,7 @@ export default function AdminPage() {
       {tab === 'users' && (
         <UsersTab
           users={users} departments={departments} roles={roles} me={me} readOnly={isAuditor}
-          onUpdate={updateUser} onForceRelogin={forceRelogin} onDelete={deleteUser}
+          onUpdate={updateUser} onForceRelogin={forceRelogin} onToggleBlock={toggleBlock} onDelete={deleteUser}
         />
       )}
 

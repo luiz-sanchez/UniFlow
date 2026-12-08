@@ -94,6 +94,12 @@ app.post('/google', rateLimit('LOGIN_LIMITER', byIp, 'Muitas tentativas de login
       user = await db.prepare('SELECT * FROM users WHERE id = ?').get(user.id)
     }
 
+    // Login bloqueado (Time → Saída de pessoa / Admin → Usuários)
+    if (user.blocked_at) {
+      auditInBackground(c, { category: 'auth', action: 'auth.denied', severity: 'warning', status: 403, user: { id: user.id, name: user.name, email: user.email }, targetLabel: 'login bloqueado' })
+      return c.json({ error: 'Seu acesso ao UniFlow foi encerrado. Se acha que é um engano, fale com a TI.' }, 403)
+    }
+
     // 4. Primeiro usuário do sistema vira super_admin; senão, checa SUPER_ADMIN_EMAILS
     if (isNewUser) {
       const totalUsers = await db.scalar('SELECT COUNT(*) FROM users')

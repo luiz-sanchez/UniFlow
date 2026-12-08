@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0081). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0082). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -283,6 +283,16 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   com arrastar manda vários dias num `PUT /assignments {items}` (≤500, 1 `db.batch`); "Repetir mês anterior" = mesmo dia da semana da
   mesma semana, só dias vazios. Dados iniciais vieram da planilha "Escala Time TI.xlsx" (nov/dez, só fins de semana; "-" = Folga),
   carregados direto no D1 (nomes de funcionários fora do repo). Dias úteis de nov/dez preenchidos com o prédio fixo de cada um (lista do Luiz, 05/11; feriados 02/11, 20/11, 25/12 vazios). Teste: `shifts-e2e.mjs`.
+- **Time → Saída de pessoa** (08/12/2026, migração 0082; ideia 2 da pesquisa de TI escolar; `routes/offboarding.js`,
+  `OffboardingPage.jsx`, rotas `/time/saida` e `/time/saida/:id`, módulo `team` — "editar" conduz, "ver" consulta; sem departamento):
+  checklist de desligamento. Ao abrir (nome + e-mail) a rota procura o que a pessoa tem e cria passos (`offboarding_steps.code`,
+  único por saída): empréstimos não devolvidos (e-mail), kit Brain (nome parecido), Chromebook (último usuário), Cofre (`vault_access`),
+  login no UniFlow, Escala, + 2 manuais do Google (Drive e "Usuário arquivado"). "Procurar de novo" só acrescenta o que falta.
+  As AÇÕES chamam as rotas de cada módulo com as permissões delas (devolver = loans edit; tirar do Cofre e bloquear = Super Admin)
+  e depois marcam o passo; `resolved` = situação ao vivo. A conta Google é arquivada À MÃO (decisão do Luiz: sem escopo de escrita
+  no domínio). Chamados da fila Desligamento (status 15, do resumo do Backlog) aparecem como sugestão. Concluída trava os passos;
+  apagar = Super Admin. **Login bloqueado**: `users.blocked_at` (`/admin/users/:id/block|unblock`, também no ⋯ do Admin → Usuários):
+  derruba a sessão (token_version) e o login Google responde 403; nunca Super Admin nem a própria conta. Teste: `offboarding-e2e.mjs`.
 - **Inventário → Brain** (nov/2026, migração 0068; `routes/inventory.js`, `InventoryPage.jsx`, rota `/inventario/:kind`, módulo NOVO
   `inventory` — Analista/Super Admin editam, Gestor/Auditor veem, Colaborador/Professor não; sem departamento): `inventory_items` com `kind`
   (`brain` hoje; novos controles = entrada em `INVENTORY_KINDS` + `KINDS` da página + item no menu). Responsável, setor, patrimônio,

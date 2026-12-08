@@ -10,7 +10,7 @@ import s from './UsersTab.module.css'
 const fmtSince = v => parseDbTimestamp(v)?.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) || '—'
 const norm = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function UsersTab({ users, departments, roles, me, readOnly, onUpdate, onForceRelogin, onDelete }) {
+export default function UsersTab({ users, departments, roles, me, readOnly, onUpdate, onForceRelogin, onToggleBlock, onDelete }) {
   const [q, setQ] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
   const [deptFilter, setDeptFilter] = useState('')
@@ -74,7 +74,7 @@ export default function UsersTab({ users, departments, roles, me, readOnly, onUp
                     <div className={s.person}>
                       <span className={s.avatar} style={{ '--hue': hue }} aria-hidden="true">{u.name?.charAt(0)?.toUpperCase()}</span>
                       <span className={s.names}>
-                        <span className={s.name}>{u.name}{isMe && <span className={s.me}>você</span>}</span>
+                        <span className={s.name}>{u.name}{isMe && <span className={s.me}>você</span>}{u.blocked_at && <span className={`${s.me} ${s.blocked}`}>login bloqueado</span>}</span>
                         <span className={s.email}>{u.email}</span>
                       </span>
                     </div>
@@ -112,6 +112,8 @@ export default function UsersTab({ users, departments, roles, me, readOnly, onUp
                         onToggle={() => setMenuFor(m => (m === u.id ? null : u.id))}
                         onClose={() => setMenuFor(null)}
                         onForceRelogin={() => { setMenuFor(null); onForceRelogin(u) }}
+                        blocked={!!u.blocked_at}
+                        onToggleBlock={u.system_role === 'super_admin' && !u.blocked_at ? null : () => { setMenuFor(null); onToggleBlock(u) }}
                         onDelete={() => { setMenuFor(null); onDelete(u.id) }}
                       />
                     )}
@@ -130,7 +132,7 @@ export default function UsersTab({ users, departments, roles, me, readOnly, onUp
 }
 
 // Menu "⋯" da linha: abre com clique ou Enter, fecha com Esc, clique fora ou ao escolher.
-function RowMenu({ name, open, onToggle, onClose, onForceRelogin, onDelete }) {
+function RowMenu({ name, open, onToggle, onClose, onForceRelogin, blocked, onToggleBlock, onDelete }) {
   const ref = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -164,6 +166,15 @@ function RowMenu({ name, open, onToggle, onClose, onForceRelogin, onDelete }) {
               <small>Encerra a sessão; ela entra de novo com o Google</small>
             </span>
           </button>
+          {onToggleBlock && (
+            <button type="button" role="menuitem" onClick={onToggleBlock}>
+              <LineIcon name={blocked ? 'check' : 'lock'} />
+              <span>
+                {blocked ? 'Desbloquear login' : 'Bloquear login'}
+                <small>{blocked ? 'Volta a deixar entrar com o Google' : 'Encerra a sessão e não deixa entrar de novo'}</small>
+              </span>
+            </button>
+          )}
           <button type="button" role="menuitem" className={s.danger} onClick={onDelete}>
             <LineIcon name="trash" />
             <span>Excluir usuário</span>

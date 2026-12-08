@@ -106,3 +106,4 @@
   .card { max-height: calc(100vh - 120px); overflow: auto; }
   .card thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); box-shadow: inset 0 -1px 0 var(--border); }
 }
+.blocked { color: var(--danger-text); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }

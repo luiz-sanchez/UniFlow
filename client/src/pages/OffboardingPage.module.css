@@ -1,0 +1,88 @@
+/* Time → Saída de pessoa. Lista de saídas em linhas com o andamento e, dentro,
+   um checklist em dois blocos (Falta fazer / Feito). Mesmo acabamento do Inventário. */
+.page { padding: 36px 32px; display: flex; flex-direction: column; gap: 18px; max-width: 980px; }
+.header, .detailHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.title { margin: 0; font-size: 2rem; font-weight: 600; letter-spacing: -.032em; line-height: 1.1; }
+.sub { margin: 6px 0 0; font-size: 14px; color: var(--text-muted); }
+.sub a { color: var(--brand); }
+.notes { margin: 8px 0 0; font-size: 14px; color: var(--text); max-width: 70ch; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.error { margin: 0; font-size: 13px; color: var(--danger-text); }
+.muted { margin: 0; color: var(--text-muted); font-size: 14px; }
+.hint { display: block; margin-top: 6px; font-size: 12.5px; color: var(--text-muted); }
+.fromTicket { margin: 0 0 14px; font-size: 13.5px; color: var(--text-muted); }
+.back { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--text-muted); text-decoration: none; width: fit-content; }
+.back:hover { color: var(--text); }
+
+/* abas sublinhadas */
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--border); }
+.tab { all: unset; cursor: pointer; padding: 8px 0 10px; font-size: 14px; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--text); }
+.tabOn { color: var(--text); border-bottom-color: var(--brand); font-weight: 500; }
+
+/* chamados da fila Desligamento */
+.suggest { border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: 12px; background: var(--surface); padding: 12px 16px; }
+.suggest ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.suggest li { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.suggest li:first-child { border-top: 0; }
+.ticketNo { color: var(--brand); font-variant-numeric: tabular-nums; text-decoration: none; }
+.ticketTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.groupTitle { margin: 0; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+/* lista de saídas */
+.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.list li + li { border-top: 1px solid var(--border); }
+.row { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 16px; padding: 14px 16px; color: var(--text-muted); }
+.row:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rowName { color: var(--text); font-weight: 600; font-size: 15px; }
+.rowMeta { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowProgress { display: flex; align-items: center; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.miniBar { width: 90px; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.miniBar span { display: block; height: 100%; background: var(--success); border-radius: inherit; }
+.doneTag { display: inline-flex; align-items: center; gap: 5px; color: var(--success-text); }
+
+/* andamento da saída */
+.progress { display: flex; align-items: center; gap: 14px; font-size: 13.5px; color: var(--text-muted); }
+.bar { flex: 1; max-width: 360px; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--success); border-radius: inherit; transition: width var(--dur) ease; }
+.notice { margin: 0; font-size: 13.5px; color: var(--info-text); }
+
+/* checklist */
+.group { display: flex; flex-direction: column; gap: 8px; }
+.steps { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.step { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; }
+.step + .step { border-top: 1px solid var(--border); }
+.check {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 24px; height: 24px; margin-top: 1px;
+  border: 1.5px solid var(--text-muted); border-radius: 7px; display: grid; place-items: center; color: var(--bg);
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.check:hover:not(:disabled) { border-color: var(--success); }
+.check:disabled { cursor: default; opacity: .6; }
+.stepDone .check { background: var(--success); border-color: var(--success); opacity: 1; }
+.stepBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.stepLabel { font-size: 14.5px; font-weight: 500; color: var(--text); }
+.stepDone .stepLabel { color: var(--text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-muted) 60%, transparent); }
+.stepDetail { font-size: 13px; color: var(--text-muted); }
+.extLink { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--brand); width: fit-content; margin-top: 2px; }
+.stepActions { display: flex; align-items: center; gap: 6px; flex: none; }
+
+.addStep { display: flex; gap: 8px; }
+.addStep input { flex: 1; min-width: 0; }
+.footnote { margin: 6px 0 0; font-size: 12.5px; color: var(--text-muted); }
+
+.emptyBox { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 56px 24px; text-align: center;
+  color: var(--text-muted); border: 1px dashed var(--border); border-radius: 14px; background: var(--surface); }
+.emptyBox p { margin: 0; max-width: 46ch; line-height: 1.6; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .page { padding: 20px 16px; }
+  .title { font-size: 1.6rem; }
+  .row { flex-wrap: wrap; gap: 8px 12px; }
+  .rowMain { flex-basis: calc(100% - 40px); }
+  .step { flex-wrap: wrap; }
+  .stepActions { width: 100%; padding-left: 38px; }
+  .suggest li { flex-wrap: wrap; }
+  .ticketTitle { white-space: normal; flex-basis: calc(100% - 60px); }
+}

@@ -54,6 +54,7 @@ const RESOURCE_MODULE = {
   'org-chart': 'team',
   journey: 'team',
   shifts: 'team', // Time → Escala
+  offboarding: 'team', // Time → Saída de pessoa (desligamento)
   inventory: 'inventory', // Inventário → Brain
   chromebooks: 'inventory', // Inventário → Chromebooks (cópia do Google Admin)
   'glpi-backlog': 'tickets',

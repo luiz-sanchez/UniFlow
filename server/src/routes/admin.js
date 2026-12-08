@@ -23,7 +23,7 @@ app.use('*', superAdmin)
 app.get('/users', async c => {
   const db = c.get('db')
   const users = await db.prepare(`
-    SELECT u.id, u.name, u.email, u.system_role, u.department_id, u.created_at,
+    SELECT u.id, u.name, u.email, u.system_role, u.department_id, u.created_at, u.blocked_at,
            COALESCE(u.role_id, 'role-colaborador') AS role_id, r.name AS role_name,
            d.name as department_name, d.color as department_color
     FROM users u
@@ -101,6 +101,29 @@ app.post('/users/:id/force-relogin', async c => {
   const user = await db.prepare('SELECT id FROM users WHERE id = ?').get(id)
   if (!user) return c.json({ error: 'Usuário não encontrado' }, 404)
   await db.prepare('UPDATE users SET token_version = COALESCE(token_version, 0) + 1 WHERE id = ?').run(id)
+  return c.json({ ok: true })
+})
+
+// POST /users/:id/block — bloqueia o login no UniFlow (Saída de pessoa): derruba a
+// sessão na hora (token_version) e o login pelo Google passa a ser recusado (auth.js).
+// Nunca um Super Admin (ninguém tranca o sistema) nem a própria conta.
+app.post('/users/:id/block', async c => {
+  const db = c.get('db')
+  const id = c.req.param('id')
+  const user = await db.prepare('SELECT id, system_role FROM users WHERE id = ?').get(id)
+  if (!user) return c.json({ error: 'Usuário não encontrado' }, 404)
+  if (id === c.get('user').id) return c.json({ error: 'Você não pode bloquear a sua própria conta.' }, 400)
+  if (user.system_role === 'super_admin') return c.json({ error: 'Super Admin não pode ser bloqueado. Troque o cargo dele antes.' }, 400)
+  await db.prepare("UPDATE users SET blocked_at = COALESCE(blocked_at, datetime('now')), token_version = COALESCE(token_version, 0) + 1 WHERE id = ?").run(id)
+  return c.json({ ok: true })
+})
+
+// POST /users/:id/unblock — volta a deixar entrar
+app.post('/users/:id/unblock', async c => {
+  const db = c.get('db')
+  const user = await db.prepare('SELECT id FROM users WHERE id = ?').get(c.req.param('id'))
+  if (!user) return c.json({ error: 'Usuário não encontrado' }, 404)
+  await db.prepare('UPDATE users SET blocked_at = NULL WHERE id = ?').run(user.id)
   return c.json({ ok: true })
 })
 

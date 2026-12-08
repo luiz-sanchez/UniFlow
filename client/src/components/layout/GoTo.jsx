@@ -16,6 +16,7 @@ const PAGES = [
   ['Organograma', '/time/organograma', 'team', 'time cargos'],
   ['Jornada', '/time/jornada', 'team', 'trajetória time'],
   ['Escala', '/time/escala', 'team', 'plantão sábado domingo time'],
+  ['Saída de pessoa', '/time/saida', 'team', 'desligamento demissão offboarding recolher equipamento'],
   ['Backlog de chamados', '/backlog', 'tickets', 'glpi abertos'],
   ['Total de chamados', '/chamados-total', 'tickets', 'glpi histórico'],
   ['Base de Conhecimento', '/base-conhecimento', 'kb', 'artigos textos prontos políticas'],
