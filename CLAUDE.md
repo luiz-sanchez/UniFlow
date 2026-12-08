@@ -375,6 +375,9 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   **Time → Jornada** refeita (out/2026): pessoas em fichas no topo (com nº de marcos, atualiza ao mexer), pessoa aberta com resumo
   "N marcos desde <mês> de <ano>", linha do tempo VERTICAL agrupada por ano (ano grande = capítulo) + História ao lado (embaixo no
   celular); editar/excluir marco no hover, "Tirar da Jornada" no "⋯". Meses em minúscula (antes saía "Fev De 2022").
+  **Cada pessoa edita a PRÓPRIA jornada** (08/12/2026, pedido do Luiz): marcos e história, se estiver na lista; vale com Time só
+  em "ver" (o portão do worker.js deixa a escrita do recurso `journey` passar e `canEditJourney` em `journey.js` confere o dono).
+  A dos outros: só Super Admin. Lista (adicionar/tirar): só Super Admin. Teste: `journey-e2e.mjs`.
 - **Auditoria /design-system (out/2026, nota 58/100)**: foco do teclado feito (`:focus-visible` com tag em `index.css`, vence
   `all: unset` dos módulos). Cores (1ª etapa feita): hex/rgba com o MESMO valor de um token viraram `var(--x)` / `color-mix(in srgb, var(--x) N%, transparent)`
   (146 trocas, telas idênticas); texto de situação por tema em `--info-text/--success-text/--danger-text/--warning-text/--purple-text`

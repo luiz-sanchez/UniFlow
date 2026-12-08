@@ -200,7 +200,8 @@ app.use('/api/*', async (c, next) => {
   if (module) {
     const level = levelOf(access, module)
     if (level === 'none') return c.json({ error: 'Seu cargo não tem acesso a esta área.' }, 403)
-    if (!isRead && level === 'view') return c.json({ error: 'Seu cargo só pode visualizar esta área (sem alterar).' }, 403)
+    // Jornada: quem só VÊ o Time pode editar a PRÓPRIA jornada — a rota (journey.js) confere que é dela.
+    if (!isRead && level === 'view' && resource !== 'journey') return c.json({ error: 'Seu cargo só pode visualizar esta área (sem alterar).' }, 403)
   }
   await next()
 })

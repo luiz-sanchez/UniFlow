@@ -4,8 +4,10 @@ import { auth } from '../middleware/auth.js'
 import { accessOf, departmentFilter, canSeeDepartment } from '../lib/permissions.js'
 
 // Jornada do colaborador — linha do tempo (marcos) + história. Qualquer
-// usuário logado lê; só super_admin escreve. Quem aparece é a lista própria
-// da Jornada (journey_members), escolhida pelo Super Admin.
+// usuário logado lê. Escreve: o Super Admin (de todos) e a PRÓPRIA pessoa (a
+// dela — pedido do Luiz, 08/12/2026; vale até com o Time só em "ver": o portão
+// do worker.js deixa a escrita passar e a checagem é aqui). Quem aparece é a
+// lista própria da Jornada (journey_members), escolhida pelo Super Admin.
 const app = new Hono()
 app.use('*', auth)
 
@@ -15,6 +17,14 @@ async function isSuperAdmin(db, userId) {
 }
 
 const deny = c => c.json({ error: 'Acesso restrito ao Super Admin.' }, 403)
+const denyOwn = c => c.json({ error: 'Você só pode editar a sua própria jornada.' }, 403)
+
+// Pode mexer na jornada de targetId? Super Admin sempre; a pessoa, só na dela e se estiver na Jornada.
+async function canEditJourney(db, userId, targetId) {
+  if (await isSuperAdmin(db, userId)) return true
+  if (!targetId || userId !== targetId) return false
+  return !!(await db.prepare('SELECT 1 FROM journey_members WHERE user_id = ?').get(userId))
+}
 
 // GET /members — pessoas do quadro, com quantos marcos cada uma já tem
 app.get('/members', async c => {
@@ -52,13 +62,13 @@ app.delete('/members/:userId', async c => {
   return c.json({ ok: true })
 })
 
-// PUT /events/:id — editar marco (super_admin)
+// PUT /events/:id — editar marco (super_admin ou a própria pessoa)
 app.put('/events/:id', async c => {
   const db = c.get('db')
-  if (!(await isSuperAdmin(db, c.get('user').id))) return deny(c)
   const id = c.req.param('id')
   const row = await db.prepare('SELECT * FROM journey_events WHERE id = ?').get(id)
   if (!row) return c.json({ error: 'Marco não encontrado' }, 404)
+  if (!(await canEditJourney(db, c.get('user').id, row.user_id))) return denyOwn(c)
 
   const { event_date, title, description } = await c.req.json()
   await db.prepare('UPDATE journey_events SET event_date = ?, title = ?, description = ? WHERE id = ?').run(
@@ -70,10 +80,12 @@ app.put('/events/:id', async c => {
   return c.json(await db.prepare('SELECT * FROM journey_events WHERE id = ?').get(id))
 })
 
-// DELETE /events/:id (super_admin)
+// DELETE /events/:id (super_admin ou a própria pessoa)
 app.delete('/events/:id', async c => {
   const db = c.get('db')
-  if (!(await isSuperAdmin(db, c.get('user').id))) return deny(c)
+  const row = await db.prepare('SELECT user_id FROM journey_events WHERE id = ?').get(c.req.param('id'))
+  if (!row) return c.json({ error: 'Marco não encontrado' }, 404)
+  if (!(await canEditJourney(db, c.get('user').id, row.user_id))) return denyOwn(c)
   await db.prepare('DELETE FROM journey_events WHERE id = ?').run(c.req.param('id'))
   return c.json({ ok: true })
 })
@@ -91,11 +103,11 @@ app.get('/:userId', async c => {
   return c.json({ events, story: story?.story || '', story_updated_at: story?.updated_at || null })
 })
 
-// POST /:userId/events — novo marco (super_admin)
+// POST /:userId/events — novo marco (super_admin ou a própria pessoa)
 app.post('/:userId/events', async c => {
   const db = c.get('db')
   const user = c.get('user')
-  if (!(await isSuperAdmin(db, user.id))) return deny(c)
+  if (!(await canEditJourney(db, user.id, c.req.param('userId')))) return denyOwn(c)
 
   const { event_date, title, description } = await c.req.json()
   if (!title?.trim()) return c.json({ error: 'Título é obrigatório' }, 400)
@@ -108,11 +120,11 @@ app.post('/:userId/events', async c => {
   return c.json(await db.prepare('SELECT id, event_date, title, description FROM journey_events WHERE id = ?').get(id))
 })
 
-// PUT /:userId/story — história do colaborador (super_admin)
+// PUT /:userId/story — história do colaborador (super_admin ou a própria pessoa)
 app.put('/:userId/story', async c => {
   const db = c.get('db')
   const user = c.get('user')
-  if (!(await isSuperAdmin(db, user.id))) return deny(c)
+  if (!(await canEditJourney(db, user.id, c.req.param('userId')))) return denyOwn(c)
 
   const { story } = await c.req.json()
   await db.prepare(`

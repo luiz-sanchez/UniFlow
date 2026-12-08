@@ -68,7 +68,7 @@ function MilestoneModal({ userId, milestone, onClose, onSaved }) {
 }
 
 // onCountChanged: avisa a página para recontar os marcos das fichas do topo
-function Detail({ person, canEdit, onRemove, onCountChanged }) {
+function Detail({ person, canEdit, canManage, isMine, onRemove, onCountChanged }) {
   const [data, setData] = useState(null)
   const [milestoneModal, setMilestoneModal] = useState(null) // null | {} (novo) | marco (editar)
   const [editingStory, setEditingStory] = useState(false)
@@ -151,7 +151,7 @@ function Detail({ person, canEdit, onRemove, onCountChanged }) {
               : 'Nenhum marco registrado ainda.'}
           </p>
         </div>
-        {canEdit && (
+        {canManage && (
           <RowMenu name={person.user_name} items={[
             { label: 'Tirar da Jornada', hint: 'Os marcos e a história ficam guardados', icon: 'trash', danger: true, onClick: () => onRemove(person) },
           ]} />
@@ -166,7 +166,7 @@ function Detail({ person, canEdit, onRemove, onCountChanged }) {
               {canEdit && <button className="btn btn-ghost btn-sm" onClick={() => setMilestoneModal({})}><LineIcon name="plus" size={14} /> Marco</button>}
             </div>
             {years.length === 0 ? (
-              <p className={s.empty}>{canEdit ? 'Comece pelo primeiro marco, por exemplo o dia em que a pessoa entrou na equipe.' : 'Nenhum marco registrado ainda.'}</p>
+              <p className={s.empty}>{canEdit ? (isMine ? 'Comece pelo seu primeiro marco, por exemplo o dia em que você entrou na equipe.' : 'Comece pelo primeiro marco, por exemplo o dia em que a pessoa entrou na equipe.') : 'Nenhum marco registrado ainda.'}</p>
             ) : (
               <ol className={s.years}>
                 {years.map(([year, evs]) => (
@@ -215,7 +215,7 @@ function Detail({ person, canEdit, onRemove, onCountChanged }) {
             ) : data.story ? (
               <p className={s.story}>{data.story}</p>
             ) : (
-              <p className={s.empty}>Ainda não escreveram a história de {firstName}.</p>
+              <p className={s.empty}>{isMine ? 'Você ainda não escreveu a sua história. Use "Escrever" para contar como chegou e o que já fez na equipe.' : `Ainda não escreveram a história de ${firstName}.`}</p>
             )}
           </div>
         </div>
@@ -238,7 +238,8 @@ export default function JourneyPage() {
   const [people, setPeople] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [showPicker, setShowPicker] = useState(false)
-  const canEdit = user?.system_role === 'super_admin'
+  // Super Admin cuida da lista e edita todas; cada pessoa edita a PRÓPRIA jornada.
+  const canManage = user?.system_role === 'super_admin'
 
   // Quem abrir: a última pessoa vista neste aparelho; senão a própria jornada;
   // senão quem já tem marcos (abrir numa jornada vazia parecia tela quebrada).
@@ -305,7 +306,7 @@ export default function JourneyPage() {
           <h1 className={s.title}>Jornada</h1>
           <p className={s.sub}>A trajetória de cada pessoa da equipe: os marcos, ano a ano, e a história contada.</p>
         </div>
-        {canEdit && (
+        {canManage && (
           <div className={s.addWrap}>
             <button className="btn btn-primary" onClick={() => setShowPicker(v => !v)}><LineIcon name="plus" size={15} /> Adicionar pessoa</button>
             {showPicker && (
@@ -318,7 +319,7 @@ export default function JourneyPage() {
       {people.length === 0 ? (
         <div className={s.emptyBox}>
           <h2>Ninguém na Jornada ainda</h2>
-          <p>{canEdit ? 'Use "Adicionar pessoa" para começar pela primeira pessoa da equipe.' : 'Peça para um Super Admin adicionar a equipe aqui.'}</p>
+          <p>{canManage ? 'Use "Adicionar pessoa" para começar pela primeira pessoa da equipe.' : 'Peça para um Super Admin adicionar a equipe aqui.'}</p>
         </div>
       ) : (
         <>
@@ -332,7 +333,8 @@ export default function JourneyPage() {
               </button>
             ))}
           </nav>
-          {selected && <Detail key={selected.user_id} person={selected} canEdit={canEdit} onRemove={removePerson} onCountChanged={() => load().catch(() => {})} />}
+          {selected && <Detail key={selected.user_id} person={selected} canManage={canManage} isMine={selected.user_id === user?.id}
+            canEdit={canManage || selected.user_id === user?.id} onRemove={removePerson} onCountChanged={() => load().catch(() => {})} />}
         </>
       )}
     </div>
