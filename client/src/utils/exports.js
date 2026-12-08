@@ -487,3 +487,69 @@ export async function exportAuditXlsx(filters = {}) {
     ],
   })
 }
+
+// ── Ativos e riscos (Gestão) ───────────────────────────────────────────────
+export async function exportItAssetsXlsx() {
+  const { ASSET_KINDS, CRITICALITY, YES_NO, BACKUP, RISK_STATUS, LEVELS3, IMPACT3, riskScore, riskLevel, reviewOverdue } = await import('./itAssets')
+  const { data } = await api.get('/it-assets/export', { params: { format: 'json' } })
+  const today = data.today
+  const CRIT_BADGE = { Crítica: 'red', Alta: 'yellow', Média: 'blue', Baixa: 'gray' }
+  const LEVEL_BADGE = { Alto: 'red', Médio: 'yellow', Baixo: 'green' }
+  const STATUS_BADGE = { Aberto: 'yellow', Tratando: 'blue', Aceito: 'gray', Resolvido: 'green' }
+  const openBy = {}
+  for (const r of data.risks || []) if (r.status === 'aberto' || r.status === 'tratando') openBy[r.asset_id] = (openBy[r.asset_id] || 0) + 1
+  const assets = (data.assets || []).map(a => ({
+    name: a.name, kind: ASSET_KINDS[a.kind] || a.kind, crit: CRITICALITY[a.criticality]?.label || '—', owner: a.owner_name || null,
+    location: a.location || null, personal: YES_NO[a.personal_data] || null, backup: BACKUP[a.backup] || null,
+    depends: a.depends_on || null, risks: openBy[a.id] || 0, reviewed: dbDate(a.reviewed_on),
+    review: reviewOverdue(a, today) ? 'Vencida' : 'Em dia', link: a.link || null, notes: a.notes || null,
+  }))
+  const risks = (data.risks || []).map(r => ({
+    asset: r.asset_name, title: r.title, chance: LEVELS3[r.likelihood], impact: IMPACT3[r.impact], score: riskScore(r), level: riskLevel(r).label,
+    status: RISK_STATUS[r.status]?.label || r.status, treatment: r.treatment || null, owner: r.owner_name || null, due: dbDate(r.due_on),
+  }))
+  const high = risks.filter(r => r.level === 'Alto' && (r.status === 'Aberto' || r.status === 'Tratando')).length
+  await downloadXlsx({
+    fileName: 'ativos-e-riscos',
+    title: 'Ativos e riscos da TI',
+    subtitle: `${assets.length} ativos · ${high} riscos altos em aberto`,
+    author: author(),
+    sheets: [
+      {
+        name: 'Ativos',
+        columns: [
+          { header: 'Ativo', key: 'name', width: 36, wrap: true },
+          { header: 'Tipo', key: 'kind', width: 16 },
+          { header: 'Criticidade', key: 'crit', width: 12, badge: CRIT_BADGE },
+          { header: 'Responsável', key: 'owner', width: 20 },
+          { header: 'Onde fica', key: 'location', width: 18, wrap: true },
+          { header: 'Dados pessoais', key: 'personal', width: 14 },
+          { header: 'Backup', key: 'backup', width: 13 },
+          { header: 'Depende de', key: 'depends', width: 28, wrap: true },
+          { header: 'Riscos abertos', key: 'risks', width: 14, type: 'int', total: 'sum' },
+          { header: 'Última revisão', key: 'reviewed', width: 14, type: 'date' },
+          { header: 'Revisão', key: 'review', width: 10, badge: { Vencida: 'red', 'Em dia': 'green' } },
+          { header: 'Link', key: 'link', width: 28, type: 'link' },
+          { header: 'Observação', key: 'notes', width: 36, wrap: true },
+        ],
+        rows: assets,
+      },
+      {
+        name: 'Riscos', title: 'Ativos e riscos — riscos', tabColor: 'FFEF4444',
+        columns: [
+          { header: 'Ativo', key: 'asset', width: 30, wrap: true },
+          { header: 'O que pode acontecer', key: 'title', width: 40, wrap: true },
+          { header: 'Chance', key: 'chance', width: 9 },
+          { header: 'Impacto', key: 'impact', width: 9 },
+          { header: 'Nota', key: 'score', width: 7, type: 'int' },
+          { header: 'Nível', key: 'level', width: 9, badge: LEVEL_BADGE },
+          { header: 'Situação', key: 'status', width: 11, badge: STATUS_BADGE },
+          { header: 'O que fazer', key: 'treatment', width: 40, wrap: true },
+          { header: 'Responsável', key: 'owner', width: 20 },
+          { header: 'Prazo', key: 'due', width: 12, type: 'date', total: 'count' },
+        ],
+        rows: risks,
+      },
+    ],
+  })
+}

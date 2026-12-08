@@ -38,6 +38,7 @@ const PAGES = [
   ['Inventário: Vida útil', '/inventario/vida-util', 'inventory', 'troca orçamento verba compra obsoleto'],
   ['Cases de Sucesso', '/gestao/cases-de-sucesso', 'gestao', 'diretoria apresentação'],
   ['Apps aprovados', '/gestao/apps', 'apps', 'catálogo aplicativos sites lgpd privacidade ferramentas aula'],
+  ['Ativos e riscos', '/gestao/ativos', 'security', 'mapa riscos servidores sistemas rede criticidade lgpd backup inventário ti'],
   ['Segurança', '/gestao/seguranca', 'security', 'checklist phishing golpe e-mail suspeito alertas google admin backup mfa'],
   ['Documentos de gestão', '/gestao/documentos', 'gestao', 'contratos relatórios'],
   ['Desenvolvimentos', '/gestao/desenvolvimentos', 'gestao', 'sistemas'],

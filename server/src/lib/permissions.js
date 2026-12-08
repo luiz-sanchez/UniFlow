@@ -63,6 +63,7 @@ const RESOURCE_MODULE = {
   chromebooks: 'inventory', // Inventário → Chromebooks (cópia do Google Admin)
   'asset-life': 'inventory', // Inventário → Vida útil (por modelo)
   repairs: 'inventory', // Inventário → Consertos e garantia
+  'it-assets': 'security', // Gestão → Ativos e riscos
   security: 'security', // Gestão → Segurança (reportar e-mail suspeito fica em /api/phishing-reports, aberto a todos)
   'glpi-backlog': 'tickets',
   'glpi-total': 'tickets',

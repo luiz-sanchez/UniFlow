@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0086). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0087). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -350,6 +350,15 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   pediu (Professor não tem sininho → vê em "Meus pedidos"). Quem não analisa não vê quem pediu os dos outros. 5 apps do Google já
   aprovados na migração. Na lista só alerta de privacidade VERMELHO aparece (os âmbar, tipo "dados fora do Brasil", só no detalhe).
   Teste: `app-catalog-e2e.mjs`.
+- **Gestão → Ativos e riscos** (08/12/2026, migração 0087; ideia 7 = a única da pesquisa que faltava; `routes/itAssets.js`,
+  `ItAssetsPage.jsx`, `utils/itAssets.js`, rota `/gestao/ativos` com `?aba=ativos|riscos` e `?ativo=<id>`, recurso `it-assets` no
+  módulo **`security`** — sem módulo novo; sem departamento): mapa do que a TI depende. `it_assets` (tipo servidor/rede/sistema/conta/
+  nuvem/outro, onde fica, responsável, criticidade 1–4, dados pessoais, backup, depende de, link, revisão anual = `reviewed_on` + 1 ano)
+  e `it_asset_risks` (chance e impacto 1–3, nota = produto, 6+ alto; aberto/tratando/aceito — aceito exige o porquê — /resolvido).
+  **Nada de IP/senha** (segredo fica no Cofre). "Virar item do checklist" (`POST /risks/:id/task`) cria `security_tasks` com o
+  responsável e prazo (o do risco ou +1 mês) e põe o risco em "tratando"; apagou o item no checklist → pode virar de novo. Mapa de calor
+  3×3 dos riscos em aberto (tocar filtra). Excel com 2 abas (`exportItAssetsXlsx`). 4 ativos e 2 riscos iniciais na migração.
+  Fora: descoberta automática (rede/Google) e anexos. Teste: `it-assets-e2e.mjs`.
 - **Base de Conhecimento → Padronização de máquinas** (`routes/machineStandards.js`, `components/kb/MachineStandards.jsx`, aba própria
   dentro de `KnowledgeBasePage`, recurso `/api/machine-standards` no módulo `kb`, sem departamento): processador/RAM/extra mínimos por
   **cargo** e exceções por **setor** (o setor vale para qualquer cargo dele). Os 5 perfis da apresentação vieram na migração 0060.
