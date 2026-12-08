@@ -57,6 +57,7 @@ const RESOURCE_MODULE = {
   offboarding: 'team', // Time → Saída de pessoa (desligamento)
   inventory: 'inventory', // Inventário → Brain
   chromebooks: 'inventory', // Inventário → Chromebooks (cópia do Google Admin)
+  'asset-life': 'inventory', // Inventário → Vida útil (por modelo)
   'glpi-backlog': 'tickets',
   'glpi-total': 'tickets',
   kb: 'kb', // Gestão usa a mesma rota com category=gestao — ver moduleForRequest

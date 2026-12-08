@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0082). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0083). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -307,6 +307,14 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   completa. Situação/erro em `app_settings.chromebooks_sync_status` (códigos not_authorized/forbidden → aviso na tela com o passo a passo).
   Empréstimo em aberto ligado pelo patrimônio (ou nº de série), só para quem vê Empréstimos. Teste: `chromebooks-e2e.mjs` (grupo MOCK_GMAIL,
   Google Admin de mentira em páginas de 2 via `POST /__mock/chromeos`).
+- **Inventário → Vida útil** (08/12/2026, migração 0083; ideia 3 da pesquisa; `routes/assetLife.js`, `AssetLifePage.jsx`, rota
+  `/inventario/vida-util`, recurso `asset-life` no módulo `inventory`): quando trocar cada MODELO e quanto custa (pra pedir verba).
+  Ninguém tinha data de compra por aparelho e quase tudo veio em lote → dados por modelo em `asset_life_models` (chave
+  `<origem>|<modelo>`: tipo, ano de compra, vida útil em anos — vazio = padrão do tipo em `ASSET_TYPES` —, custo por unidade).
+  Junta impressoras, equipamentos de empréstimo, kits Brain e Chromebooks do Google (estes usam o fim do suporte/AUE; DEPROVISIONED
+  fora; o de empréstimo que bate pelo patrimônio com o Google não conta duas vezes). Troca = 31/12 de (compra + vida útil).
+  Painel: já passou / próximos 12 meses / sem ano de compra (filtram, `?ver=`) + "Troca por ano" com custo; edição na própria linha
+  (salva ao sair do campo); Excel com 2 abas. Teste: `asset-life-e2e.mjs`. Data por aparelho: não feito (só se precisar).
 - **Base de Conhecimento → Padronização de máquinas** (`routes/machineStandards.js`, `components/kb/MachineStandards.jsx`, aba própria
   dentro de `KnowledgeBasePage`, recurso `/api/machine-standards` no módulo `kb`, sem departamento): processador/RAM/extra mínimos por
   **cargo** e exceções por **setor** (o setor vale para qualquer cargo dele). Os 5 perfis da apresentação vieram na migração 0060.
