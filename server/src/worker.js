@@ -29,6 +29,7 @@ import orgChartRoutes from './routes/orgChart.js'
 import teamKudosRoutes from './routes/teamKudos.js'
 import offboardingRoutes from './routes/offboarding.js'
 import assetLifeRoutes from './routes/assetLife.js'
+import repairsRoutes from './routes/repairs.js'
 import vaultRoutes from './routes/vault.js'
 import vlansRoutes from './routes/vlans.js'
 import equipmentLoansRoutes from './routes/equipmentLoans.js'
@@ -273,6 +274,7 @@ app.route('/api/offboarding', offboardingRoutes)
 app.route('/api/inventory', inventoryRoutes)
 app.route('/api/chromebooks', chromebooksRoutes)
 app.route('/api/asset-life', assetLifeRoutes)
+app.route('/api/repairs', repairsRoutes)
 app.route('/api/developments', developmentsRoutes)
 app.route('/api/lab-incidents', labIncidentsRoutes)
 app.route('/api/lab-inspections', labInspectionsRoutes)

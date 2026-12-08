@@ -55,7 +55,7 @@ npx wrangler deploy
 ```
 - Erro **7403** ("conta não autorizada") = wrangler logado na conta errada → `npx wrangler logout`, fechar a sessão
   do Cloudflare no navegador (ou aba anônima) e `npx wrangler login` com a conta certa. Às vezes é passageiro: tentar de novo.
-- Migrações em `migrations/NNNN_*.sql` (hoje até 0083). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
+- Migrações em `migrations/NNNN_*.sql` (hoje até 0084). Seeds com **dados sensíveis NÃO entram no repo** (ex: senhas de Wi-Fi das VLANs).
 - Secrets (nunca no código): `JWT_SECRET`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GOOGLE_SA_*`, `VAULT_ENCRYPTION_KEY`, Gmail/Resend etc. Variáveis públicas em `wrangler.jsonc`.
 
 ## Teste local (sem login Google)
@@ -315,6 +315,14 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   fora; o de empréstimo que bate pelo patrimônio com o Google não conta duas vezes). Troca = 31/12 de (compra + vida útil).
   Painel: já passou / próximos 12 meses / sem ano de compra (filtram, `?ver=`) + "Troca por ano" com custo; edição na própria linha
   (salva ao sair do campo); Excel com 2 abas. Teste: `asset-life-e2e.mjs`. Data por aparelho: não feito (só se precisar).
+- **Inventário → Consertos e garantia** (08/12/2026, migração 0084; ideia 4 da pesquisa; `routes/repairs.js`, `RepairsPage.jsx`,
+  rota `/inventario/consertos`, recurso `repairs` no módulo `inventory`): tudo se liga pelo PATRIMÔNIO (`normPatrimony` tira o
+  prefixo "Patrimônio"). `asset_repairs` (defeito, assistência ou conserto interno, envio/volta, custo, "pela garantia", situação
+  na_assistencia → pronto | sem_conserto, chamado GLPI, incidente ligado) + `asset_warranties` (por patrimônio, lançada em lote colando
+  vários). Ficha (`GET /device/:pat`) junta Chromebooks/empréstimo/Brain + garantia + consertos + Incidentes do mesmo patrimônio
+  (só quem vê Incidentes). **Problemático** = consertos + incidentes em 12 meses ≥ 3. Gasto do ano não conta o que foi pela garantia.
+  Incidentes ganharam "Mandar para conserto" (abre `?novo=1&patrimonio=&defeito=&incidente=`). Excluir: quem registrou ou Super Admin.
+  Rotas de garantia ficam ANTES de `/:id` (Hono). Fora: fotos/NF e aviso de garantia vencendo. Teste: `repairs-e2e.mjs`.
 - **Base de Conhecimento → Padronização de máquinas** (`routes/machineStandards.js`, `components/kb/MachineStandards.jsx`, aba própria
   dentro de `KnowledgeBasePage`, recurso `/api/machine-standards` no módulo `kb`, sem departamento): processador/RAM/extra mínimos por
   **cargo** e exceções por **setor** (o setor vale para qualquer cargo dele). Os 5 perfis da apresentação vieram na migração 0060.

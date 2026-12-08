@@ -743,6 +743,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
               <NavLink to="/inventario/vida-util" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
                 <span>Vida útil</span>
               </NavLink>
+              <NavLink to="/inventario/consertos" className={({ isActive }) => `${s.navSubItem} ${isActive ? s.active : ''}`}>
+                <span>Consertos</span>
+              </NavLink>
             </div>
           )}
           </>

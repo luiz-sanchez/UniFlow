@@ -42,6 +42,7 @@ const OffboardingPage = lazyPage(() => import('./pages/OffboardingPage'))
 const InventoryPage = lazyPage(() => import('./pages/InventoryPage'))
 const ChromebooksPage = lazyPage(() => import('./pages/ChromebooksPage'))
 const AssetLifePage = lazyPage(() => import('./pages/AssetLifePage'))
+const RepairsPage = lazyPage(() => import('./pages/RepairsPage'))
 const TeacherPortalPage = lazyPage(() => import('./pages/TeacherPortalPage'))
 const ChromebookRequestsPage = lazyPage(() => import('./pages/ChromebookRequestsPage'))
 
@@ -140,6 +141,7 @@ export default function App() {
           <Route path="time/saida/:id" element={<RequireModule module="team"><OffboardingPage /></RequireModule>} />
           <Route path="inventario/chromebooks" element={<RequireModule module="inventory"><ChromebooksPage /></RequireModule>} />
           <Route path="inventario/vida-util" element={<RequireModule module="inventory"><AssetLifePage /></RequireModule>} />
+          <Route path="inventario/consertos" element={<RequireModule module="inventory"><RepairsPage /></RequireModule>} />
           <Route path="inventario/:kind" element={<RequireModule module="inventory"><InventoryPage /></RequireModule>} />
           <Route path="admin" element={<AdminPage />} />
         </Route>

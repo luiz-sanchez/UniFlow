@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import api from '../services/api'
 import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { useUrlState } from '../hooks/useUrlState'
@@ -332,6 +332,12 @@ function IncidentDetail({ id, user, writable, onClose, onChanged, onEdit, onDele
             {inc.status !== 'resolvido' && <button className={`btn btn-sm ${inc.status === 'em_andamento' ? 'btn-primary' : 'btn-ghost'}`} disabled={busy === 'status'} onClick={() => changeStatus('resolvido')}><LineIcon name="check" size={14} /> Marcar como resolvido</button>}
             {inc.status === 'resolvido' && <button className="btn btn-ghost btn-sm" disabled={busy === 'status'} onClick={() => changeStatus('aberto')}><LineIcon name="undo" size={14} /> Reabrir</button>}
             <button className="btn btn-ghost btn-sm" disabled={busy === 'status' || resolution === (inc.resolution || '')} onClick={() => changeStatus(inc.status)}>Salvar anotação</button>
+            {/* Inventário → Consertos já abre preenchido (patrimônio, defeito e o incidente ligado) */}
+            {canEditModule(user, 'inventory') && inc.status !== 'resolvido' && (
+              <Link className="btn btn-ghost btn-sm" to={`/inventario/consertos?${new URLSearchParams({ novo: '1', patrimonio: inc.patrimony || '', defeito: [inc.title, inc.equipment].filter(Boolean).join(' — '), incidente: inc.id })}`}>
+                <LineIcon name="wrench" size={14} /> Mandar para conserto
+              </Link>
+            )}
           </div>
         </>
       ) : (

@@ -34,6 +34,7 @@ const PAGES = [
   ['Links de internet', '/link-internet', 'companies', 'operadora velocidade'],
   ['Inventário: Brain', '/inventario/brain', 'inventory', 'kits patrimônio'],
   ['Inventário: Chromebooks', '/inventario/chromebooks', 'inventory', 'google admin fim do suporte aue série'],
+  ['Inventário: Consertos', '/inventario/consertos', 'inventory', 'assistência garantia defeito manutenção problemático'],
   ['Inventário: Vida útil', '/inventario/vida-util', 'inventory', 'troca orçamento verba compra obsoleto'],
   ['Cases de Sucesso', '/gestao/cases-de-sucesso', 'gestao', 'diretoria apresentação'],
   ['Documentos de gestão', '/gestao/documentos', 'gestao', 'contratos relatórios'],

@@ -58,6 +58,7 @@ const RESOURCE_MODULE = {
   inventory: 'inventory', // Inventário → Brain
   chromebooks: 'inventory', // Inventário → Chromebooks (cópia do Google Admin)
   'asset-life': 'inventory', // Inventário → Vida útil (por modelo)
+  repairs: 'inventory', // Inventário → Consertos e garantia
   'glpi-backlog': 'tickets',
   'glpi-total': 'tickets',
   kb: 'kb', // Gestão usa a mesma rota com category=gestao — ver moduleForRequest
