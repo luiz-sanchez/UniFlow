@@ -13,7 +13,7 @@ import { SignJWT, importPKCS8 } from 'jose'
 export const CHROMEOS_SCOPE = 'https://www.googleapis.com/auth/admin.directory.device.chromeos.readonly'
 const STATUS_KEY = 'chromebooks_sync_status'
 const MAX_PAGES = 15
-const FIELDS = 'nextPageToken,chromeosdevices(deviceId,serialNumber,model,status,supportEndDate,orgUnitPath,' +
+const FIELDS = 'nextPageToken,chromeosdevices(deviceId,serialNumber,model,status,autoUpdateThrough,autoUpdateExpiration,supportEndDate,orgUnitPath,' +
   'annotatedAssetId,annotatedLocation,annotatedUser,notes,recentUsers,lastSync,osVersion,macAddress)'
 
 export const chromebooksConfigured = env => !!(env.GOOGLE_SA_EMAIL && env.GOOGLE_SA_PRIVATE_KEY && env.GOOGLE_IMPERSONATE_EMAIL)
@@ -50,6 +50,19 @@ class SyncError extends Error {
 
 const s = (v, max = 200) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 
+// Fim do suporte (AUE): o Google põe em autoUpdateThrough ("AAAA-MM-DD"); o antigo
+// autoUpdateExpiration vem em milissegundos; supportEndDate quase sempre vem vazio.
+function aueOf(d) {
+  const through = s(d.autoUpdateThrough, 40)
+  if (through) return through.slice(0, 10)
+  const ms = Number(d.autoUpdateExpiration)
+  if (Number.isFinite(ms) && ms > 0) return new Date(ms).toISOString().slice(0, 10)
+  return s(d.supportEndDate, 40)?.slice(0, 10) || null
+}
+
+// Tem quem digitou "Patrimônio 05288" no campo do Google: fica só o número (é o que casa com Empréstimos).
+const assetOf = v => s(String(s(v, 80) || '').replace(/^patrim[oô]nio\s*(n[ºo°.]*\s*)?[:#-]?\s*/i, ''), 60)
+
 export function mapDevice(d) {
   const recent = (Array.isArray(d.recentUsers) ? d.recentUsers : []).map(u => s(u.email, 120)).filter(Boolean)
   return {
@@ -57,9 +70,9 @@ export function mapDevice(d) {
     serial: s(d.serialNumber, 60),
     model: s(d.model, 120),
     status: s(d.status, 30),
-    aue: s(d.supportEndDate, 40)?.slice(0, 10) || null,
+    aue: aueOf(d),
     org_unit: s(d.orgUnitPath, 200),
-    asset_id: s(d.annotatedAssetId, 60),
+    asset_id: assetOf(d.annotatedAssetId),
     location: s(d.annotatedLocation, 120),
     annotated_user: s(d.annotatedUser, 120),
     notes: s(d.notes, 500),

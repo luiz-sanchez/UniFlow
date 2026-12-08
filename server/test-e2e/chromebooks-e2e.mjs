@@ -95,6 +95,19 @@ expect('cópia velha: avisa que está atualizando', r.j?.refreshing, true)
 await new Promise(res => setTimeout(res, 800))
 expect('depois de atualizar em segundo plano tem 3', (await call('admin', 'GET', '/api/chromebooks')).j?.devices?.length, 3)
 
+// 8) data do Google de verdade (autoUpdateThrough / autoUpdateExpiration) e "Patrimônio 05288" digitado no campo
+await mock('/__mock/chromeos', { devices: [
+  dev(7, { supportEndDate: undefined, autoUpdateThrough: '2026-06-30', annotatedAssetId: 'Patrimônio 05288' }),
+  dev(8, { supportEndDate: undefined, autoUpdateExpiration: String(Date.UTC(2029, 5, 1)) }),
+] })
+await sql("INSERT INTO equipment_loans (id, requester_name, equipment_model, patrimony, status, created_by) VALUES ('cb-e2e-4', 'Prof. Prefixo', 'Chromebook', '05288', 'aguardando_devolucao', 'u-test')")
+await call('admin', 'POST', '/api/chromebooks/sync')
+r = await call('admin', 'GET', '/api/chromebooks')
+const b = Object.fromEntries((r.j?.devices || []).map(d => [d.serial, d]))
+expect('fim do suporte vem do autoUpdateThrough', b.SER7?.aue, '2026-06-30')
+expect('ou do autoUpdateExpiration (milissegundos)', b.SER8?.aue, '2029-06-01')
+expect('"Patrimônio 05288" vira 05288 e casa com o empréstimo', [b.SER7?.asset_id, b.SER7?.loan?.requester_name], ['05288', 'Prof. Prefixo'])
+
 await sql("DELETE FROM equipment_loans WHERE id LIKE 'cb-e2e-%'")
 console.log(ok ? '\nTUDO OK' : '\nHOUVE FALHA')
 process.exit(ok ? 0 : 1)
