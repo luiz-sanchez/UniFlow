@@ -208,7 +208,7 @@ const CHAMADOS_PATHS = ['/backlog', '/chamados-total']
 const PRINTERS_PATHS = ['/impressoras/sede', '/impressoras/adm', '/impressoras/centro', '/impressoras/g5', '/impressoras/clinicas']
 const EQUIPMENT_LOANS_PATHS = ['/emprestimo-equipamentos/sede', '/emprestimo-equipamentos/centro', '/emprestimo-equipamentos/g5', '/pedidos-chromebook']
 const COMPANIES_PATHS = ['/empresas/colegio-ser', '/empresas/unifecaf', '/link-internet', '/parceiros']
-const TEAM_PATHS = ['/time/desempenho', '/time/organograma', '/time/jornada']
+const TEAM_PATHS = ['/time/desempenho', '/time/organograma', '/time/jornada', '/time/escala', '/time/saida']
 const FLOWS_PATHS = ['/aprovacoes']
 const GESTAO_PATHS = ['/gestao/documentos', '/gestao/cofre-senhas', '/gestao/cases-de-sucesso']
 // Grupo Administração (08/12/2026, pedido do Luiz): o painel do Admin + Apps aprovados,
@@ -239,7 +239,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
   const [equipmentLoansOpen, setEquipmentLoansOpen] = useState(equipmentLoansActive)
   const companiesActive = COMPANIES_PATHS.includes(location.pathname)
   const [companiesOpen, setCompaniesOpen] = useState(companiesActive)
-  const teamActive = TEAM_PATHS.includes(location.pathname)
+  const teamActive = TEAM_PATHS.includes(location.pathname) || location.pathname.startsWith('/time/saida/')
   const inventoryActive = location.pathname.startsWith('/inventario')
   const [inventoryOpen, setInventoryOpen] = useState(inventoryActive)
   const [teamOpen, setTeamOpen] = useState(teamActive)

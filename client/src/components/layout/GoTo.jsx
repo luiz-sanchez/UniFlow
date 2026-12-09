@@ -37,14 +37,14 @@ const PAGES = [
   ['Inventário: Consertos', '/inventario/consertos', 'inventory', 'assistência garantia defeito manutenção problemático'],
   ['Inventário: Vida útil', '/inventario/vida-util', 'inventory', 'troca orçamento verba compra obsoleto'],
   ['Cases de Sucesso', '/gestao/cases-de-sucesso', 'gestao', 'diretoria apresentação'],
-  ['Apps aprovados', '/gestao/apps', 'apps', 'catálogo aplicativos sites lgpd privacidade ferramentas aula'],
-  ['Ativos e riscos', '/gestao/ativos', 'security', 'mapa riscos servidores sistemas rede criticidade lgpd backup inventário ti'],
-  ['Segurança', '/gestao/seguranca', 'security', 'checklist phishing golpe e-mail suspeito alertas google admin backup mfa'],
+  ['Apps aprovados', '/gestao/apps', 'apps', 'administração catálogo aplicativos sites lgpd privacidade ferramentas aula'],
+  ['Ativos e riscos', '/gestao/ativos', 'security', 'administração mapa riscos servidores sistemas rede criticidade lgpd backup inventário ti'],
+  ['Segurança', '/gestao/seguranca', 'security', 'administração checklist phishing golpe e-mail suspeito alertas google admin backup mfa'],
   ['Documentos de gestão', '/gestao/documentos', 'gestao', 'contratos relatórios'],
   ['Desenvolvimentos', '/gestao/desenvolvimentos', 'gestao', 'sistemas'],
   ['Cofre de Senhas', '/gestao/cofre-senhas', 'vault', 'senhas'],
   ['VLANs', '/gestao/vlans', 'vlans', 'wi-fi rede senhas'],
-  ['Administração', '/admin', 'admin', 'usuários cargos departamentos logs'],
+  ['Usuários e configurações', '/admin', 'admin', 'administração admin usuários cargos departamentos logs auditoria'],
 ]
 // Título da aba do navegador ("Escala · UniFlow"): a tela cujo caminho mais
 // longo casa com o endereço atual (assim /estoque-insumos/SEDE vale o estoque).
@@ -74,7 +74,7 @@ export default function GoTo() {
 
   const allowed = ([, , mod]) => {
     if (!mod) return true
-    if (mod === 'admin') return user?.system_role === 'super_admin'
+    if (mod === 'admin') return user?.system_role === 'super_admin' || user?.system_role === 'auditor'
     return canView(user, mod)
   }
   // quadros só são buscados quando alguém abre o campo (nada de chamada à toa)
