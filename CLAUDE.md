@@ -339,6 +339,9 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   (códigos not_authorized/forbidden/api_disabled → passo a passo na tela). Grave (lista `GRAVE` ou severidade HIGH) e novo = sininho dos
   Super Admins (máx. 6 + resumo) + Google Chat se `gchat_loans_enabled`; a 1ª leitura guarda 30 dias sem avisar. "Visto" por alerta.
   Testes: `security-center-e2e.mjs` e `google-alerts-e2e.mjs` (grupo MOCK_GMAIL, `POST /__mock/alerts`; `/__mock/cron` aceita `hour`).
+- **Neve de Natal** (14/12/2026, pedido do Luiz): `components/layout/Snowfall.jsx` (canvas fixo, `pointer-events: none`, z-index 5 =
+  abaixo da barra de cima, sem chamada à API, para com a aba escondida e com "menos movimento") montado no `AppLayout`; só de 1º/dez
+  a 6/jan (`isSnowSeason` em `store/snowStore.js`), fora do modo tablet; "Desligar a neve" no menu da conta (localStorage `uniflow-neve`).
 - **Menu "Administração" virou grupo** (08/12/2026, pedido do Luiz): "Usuários e configurações" (= /admin, Super Admin/Auditor) +
   Apps aprovados, Segurança e Ativos e riscos (saíram do grupo Gestão; cada um aparece pela permissão do módulo, como antes). Os endereços
   continuam `/gestao/apps|seguranca|ativos` (links já gravados no sininho). `ADMIN_PATHS` no `Sidebar.jsx`.
