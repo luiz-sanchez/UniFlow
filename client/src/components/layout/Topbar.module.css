@@ -131,3 +131,7 @@
   border-radius: 10px; cursor: pointer; margin-right: 4px;
 }
 @media (max-width: 720px) { .deptView { max-width: 130px; } }
+
+/* Natal: gorro no avatar */
+.accWrap { position: relative; }
+.avatarHat { top: -8px; right: -7px; transform: rotate(18deg); }

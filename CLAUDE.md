@@ -344,6 +344,8 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   a 6/jan (`isSnowSeason` em `store/snowStore.js`), fora do modo tablet; "Ligar/Desligar a neve" no menu da conta (localStorage `uniflow-neve`).
   Sem escolha segue o "menos movimento" do sistema (efeitos de animação do Windows desligados = sem neve — era o PC do Luiz);
   **"Ligar a neve" vence o sistema** (decisão do Luiz, 14/12/2026; `useSnowShowing`).
+  **Enfeites** (mesmo botão, "Desligar a neve e os enfeites"): varal de luzinhas embaixo da barra de cima e gorro de Papai Noel na
+  logo e no avatar (`components/layout/Christmas.jsx`: `ChristmasLights`, `SantaHat`).
 - **Menu "Administração" virou grupo** (08/12/2026, pedido do Luiz): "Usuários e configurações" (= /admin, Super Admin/Auditor) +
   Apps aprovados, Segurança e Ativos e riscos (saíram do grupo Gestão; cada um aparece pela permissão do módulo, como antes). Os endereços
   continuam `/gestao/apps|seguranca|ativos` (links já gravados no sininho). `ADMIN_PATHS` no `Sidebar.jsx`.

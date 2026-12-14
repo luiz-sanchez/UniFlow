@@ -1,0 +1,29 @@
+/* Varal: logo abaixo da linha da barra de cima, sem pegar clique */
+.lights {
+  position: absolute; left: 0; right: 0; top: calc(100% - 3px); height: 24px;
+  overflow: hidden; pointer-events: none;
+}
+.lights svg { display: block; }
+.wire { fill: none; stroke: color-mix(in srgb, var(--text) 30%, transparent); stroke-width: 1.2; }
+.cap { fill: color-mix(in srgb, var(--text) 45%, transparent); }
+
+.red   { fill: #ff5c63; }
+.gold  { fill: #ffc94a; }
+.green { fill: var(--green, #1bb266); }
+.blue  { fill: #4fb0ff; }
+.glow  { opacity: .28; }
+:global([data-theme="light"]) .glow { opacity: .18; }
+
+/* Piscar devagar, 4 ritmos defasados (nada de "piscar rápido") */
+.bulb { animation: twinkle 3.2s ease-in-out infinite alternate; }
+.blink0 { animation-delay: 0s; }
+.blink1 { animation-delay: -.8s; }
+.blink2 { animation-delay: -1.6s; }
+.blink3 { animation-delay: -2.4s; }
+@keyframes twinkle {
+  from { opacity: 1; }
+  to   { opacity: .4; }
+}
+
+/* Gorro de Papai Noel */
+.hat { position: absolute; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }

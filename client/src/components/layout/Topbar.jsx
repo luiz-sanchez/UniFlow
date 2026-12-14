@@ -10,6 +10,7 @@ import { parseDbTimestamp } from '../../utils/formatDuration'
 import GoTo from './GoTo'
 import ReportPhishingModal from '../security/ReportPhishingModal'
 import { useSnow, useSnowShowing, isSnowSeason } from '../../store/snowStore'
+import { ChristmasLights, SantaHat } from './Christmas'
 import s from './Topbar.module.css'
 
 function IconMenu() {
@@ -67,6 +68,8 @@ export default function Topbar({ onMenuClick }) {
   const { theme, toggle } = useTheme()
   const snowOn = useSnowShowing()
   const toggleSnow = useSnow(st => st.toggle)
+  // Natal: luzinhas e gorro aparecem junto com a neve (mesmo botão)
+  const xmas = snowOn && isSnowSeason()
   const ref = useRef()
   const accRef = useRef()
   const location = useLocation()
@@ -124,6 +127,7 @@ export default function Topbar({ onMenuClick }) {
 
   return (
     <header className={s.topbar}>
+      {xmas && <ChristmasLights />}
       {/* Hamburger – mobile only */}
       <button className={`btn btn-icon ${s.menuBtn}`} onClick={onMenuClick} aria-label="Abrir menu">
         <IconMenu />
@@ -213,6 +217,7 @@ export default function Topbar({ onMenuClick }) {
               : <span>{user?.name?.charAt(0).toUpperCase()}</span>
             }
           </button>
+          {xmas && <SantaHat className={s.avatarHat} />}
           {showAccount && (
             <div className={s.accPanel} role="menu">
               <div className={s.accHead}>
@@ -226,7 +231,7 @@ export default function Topbar({ onMenuClick }) {
               {isSnowSeason() && (
                 <button type="button" role="menuitem" className={s.accItem} onClick={() => toggleSnow(snowOn)}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2v20" /><path d="m4.9 7 14.2 10" /><path d="m4.9 17 14.2-10" /><path d="m9 4 3 2 3-2" /><path d="m9 20 3-2 3 2" /></svg>
-                  {snowOn ? 'Desligar a neve' : 'Ligar a neve'}
+                  {snowOn ? 'Desligar a neve e os enfeites' : 'Ligar a neve e os enfeites'}
                 </button>
               )}
               <button type="button" role="menuitem" className={s.accItem} onClick={() => { setShowAccount(false); setReporting('form') }}>

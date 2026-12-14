@@ -8,6 +8,8 @@ import { confirmDialog, alertDialog } from '../../store/dialogStore'
 import { currentMonth, monthLabel } from '../../utils/months'
 import CreateBoardModal from '../board/CreateBoardModal'
 import ArchivedBoardsModal from '../board/ArchivedBoardsModal'
+import { useSnowShowing, isSnowSeason } from '../../store/snowStore'
+import { SantaHat } from './Christmas'
 import s from './Sidebar.module.css'
 
 function IconHome() {
@@ -217,6 +219,7 @@ const ADMIN_PATHS = ['/admin', '/gestao/apps', '/gestao/seguranca', '/gestao/ati
 const VISIBLE_BOARDS_LIMIT = 6
 
 export default function Sidebar({ mobileOpen, onClose }) {
+  const xmas = useSnowShowing() && isSnowSeason() // gorro de Papai Noel na logo
   const [collapsed, setCollapsed] = useState(false)
   const [boards, setBoards] = useState([])
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(null)
@@ -420,6 +423,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
               <path d="M10 2L16 6V14L10 18L4 14V6L10 2Z" stroke="white" strokeWidth="1.5" strokeLinejoin="round"/>
               <path d="M10 6V10L13 12" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
             </svg>
+            {xmas && <SantaHat className={s.logoHat} />}
           </div>
           {showLabels && <span className={s.logoText}>Uni<em>FLOW</em></span>}
         </Link>

@@ -210,3 +210,7 @@
   /* Hide desktop collapse button on mobile */
   .collapseBtn { display: none; }
 }
+
+/* Natal: gorro na logo */
+.logoMark { position: relative; }
+.logoHat { top: -9px; right: -9px; transform: rotate(20deg); }
