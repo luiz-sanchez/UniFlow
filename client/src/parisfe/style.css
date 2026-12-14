@@ -190,3 +190,16 @@ main > section {
   .title .ch, .desc, .quote { transition: opacity .3s ease; transform: none !important; }
   .ghost { transform: translateY(-50%); }
 }
+
+/* ── Natal: tela "Feliz Natal" (montada pelo main.js de 1º/dez a 6/jan) ── */
+.xmas { display: grid; align-content: end; justify-items: center; text-align: center; gap: 14px; }
+.xmas-line {
+  margin: 0; font-weight: 800; font-size: clamp(56px, 9vw, 170px); line-height: .95; letter-spacing: -.03em;
+  color: #ffd36b; text-shadow: 0 0 40px rgba(255, 196, 74, .35);
+}
+.xmas-sub { margin: 0; font-size: clamp(18px, 2vw, 36px); font-weight: 500; color: var(--mist); }
+:root[data-theme="light"] .xmas-line { color: #b4321f; text-shadow: none; }
+.xmas .xmas-line, .xmas .xmas-sub { opacity: 0; transform: translateY(18px); transition: opacity .9s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
+.xmas .xmas-sub { transition-delay: .25s; }
+.xmas.in .xmas-line, .xmas.in .xmas-sub { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .xmas .xmas-line, .xmas .xmas-sub { opacity: 1; transform: none; transition: none; } }

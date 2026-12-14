@@ -2,6 +2,7 @@
 // modo TV (parada, a página rola sozinha de valor em valor).
 import './style.css'
 import { createLogoScene } from './logo3d.js'
+import { isSnowSeason, startSnow } from './snow.js'
 
 // Os 7 valores da placa física da UniFECAF (mesmos textos da tela Início do UniFlow).
 const VALUES = [
@@ -64,6 +65,21 @@ VALUES.forEach((v, i) => {
   ac.querySelector('.ac-word').textContent = v.name
   $('acrostic').appendChild(ac)
 })
+// ── Natal (1º/dez a 6/jan): tela "Feliz Natal" antes do encerramento + neve.
+// Dentro do UniFlow (embed) a neve vem do próprio app, por cima do iframe.
+const xmas = isSnowSeason()
+if (xmas) {
+  const now = new Date()
+  const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()
+  const sec = document.createElement('section')
+  sec.className = 'xmas'
+  sec.id = 'feliz-natal'
+  sec.dataset.pose = 'center'
+  sec.innerHTML = '<h2 class="xmas-line">Feliz Natal</h2><p class="xmas-sub"></p>'
+  sec.querySelector('.xmas-sub').textContent = `e um ${year} cheio de sonhos realizados`
+  outro.before(sec)
+  if (!embedded && !reduced) startSnow()
+}
 const sections = [...document.querySelectorAll('main > section')]
 const LAST = sections.length - 1
 
@@ -71,7 +87,7 @@ const LAST = sections.length - 1
 const io = new IntersectionObserver(entries => {
   for (const e of entries) e.target.classList.toggle('in', e.isIntersecting)
 }, { threshold: 0.45 })
-sections.forEach(s => s.classList.contains('value') && io.observe(s))
+sections.forEach(s => (s.classList.contains('value') || s.classList.contains('xmas')) && io.observe(s))
 
 // ── cena 3D (com plano B em SVG se o aparelho não tiver WebGL) ──
 let scene = null
@@ -89,7 +105,9 @@ function poseFor(k) {
   // em pé, o anel (diâmetro ≈ 5,1 × escala) tem que caber na largura
   const fit = Math.min(0.62, view.w * 0.17)
   if (k === 0) return { x: 0, y: portrait ? view.h * 0.16 : view.h * 0.17, scale: portrait ? fit : 0.6 }
-  if (k === LAST) return { x: 0, y: portrait ? view.h * 0.12 : view.h * 0.1, scale: portrait ? fit * 1.1 : 0.66 }
+  // "Feliz Natal" em pé: logo menor e mais alta, senão a frase grande encosta no anel
+  if (portrait && k !== LAST && sections[k].dataset.pose === 'center') return { x: 0, y: view.h * 0.2, scale: fit * 0.85 }
+  if (k === LAST || sections[k].dataset.pose === 'center') return { x: 0, y: portrait ? view.h * 0.12 : view.h * 0.1, scale: portrait ? fit * 1.1 : 0.66 }
   if (portrait) return { x: 0, y: view.h * 0.2, scale: fit }
   const textRight = sections[k].dataset.side === 'right'
   return { x: (textRight ? -1 : 1) * view.w * 0.23, y: 0, scale: 0.8 }
@@ -218,10 +236,10 @@ function frame(now) {
   const cur = currentIndex()
   if (cur !== lastK) {
     lastK = cur
-    const isValue = cur > 0 && cur < LAST
+    const isValue = sections[cur].classList.contains('value')
     $('count').innerHTML = isValue ? `<b>${String(cur).padStart(2, '0')}</b> / ${String(VALUES.length).padStart(2, '0')}` : ''
     ;[...$('letters').children].forEach((el, i) => el.setAttribute('aria-current', String(i + 1 === cur)))
-    document.title = isValue ? `${VALUES[cur - 1].name} · PARISFE UniFECAF` : 'PARISFE UniFECAF'
+    document.title = isValue ? `${VALUES[cur - 1].name} · PARISFE UniFECAF` : sections[cur].id === 'feliz-natal' ? 'Feliz Natal · PARISFE UniFECAF' : 'PARISFE UniFECAF'
     $('cue').style.opacity = cur === 0 ? '' : '0'
     if (!tween) dwellStart = now
   }

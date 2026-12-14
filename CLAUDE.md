@@ -346,6 +346,8 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   **"Ligar a neve" vence o sistema** (decisão do Luiz, 14/12/2026; `useSnowShowing`).
   **Enfeites** (mesmo botão, "Desligar a neve e os enfeites"): varal de luzinhas embaixo da barra de cima e gorro de Papai Noel na
   logo e no avatar (`components/layout/Christmas.jsx`: `ChristmasLights`, `SantaHat`).
+  **Telão** (`src/parisfe/snow.js` + `main.js`): neve entre a logo 3D e os textos (não com `?embed=1` — o app já neva por cima) e
+  tela "Feliz Natal / e um <ano> cheio de sonhos realizados" (`#feliz-natal`, `data-pose=center`) antes do encerramento, mesmas datas.
 - **Menu "Administração" virou grupo** (08/12/2026, pedido do Luiz): "Usuários e configurações" (= /admin, Super Admin/Auditor) +
   Apps aprovados, Segurança e Ativos e riscos (saíram do grupo Gestão; cada um aparece pela permissão do módulo, como antes). Os endereços
   continuam `/gestao/apps|seguranca|ativos` (links já gravados no sininho). `ADMIN_PATHS` no `Sidebar.jsx`.
