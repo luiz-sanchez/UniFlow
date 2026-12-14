@@ -9,7 +9,7 @@ import { useDepartmentStore, getDeptView, setDeptView } from '../../store/depart
 import { parseDbTimestamp } from '../../utils/formatDuration'
 import GoTo from './GoTo'
 import ReportPhishingModal from '../security/ReportPhishingModal'
-import { useSnow, isSnowSeason } from '../../store/snowStore'
+import { useSnow, useSnowShowing, isSnowSeason } from '../../store/snowStore'
 import s from './Topbar.module.css'
 
 function IconMenu() {
@@ -65,7 +65,7 @@ export default function Topbar({ onMenuClick }) {
   const { notifications, unread, fetch, markRead, markAllRead } = useNotificationStore()
   const { user, logout } = useAuthStore()
   const { theme, toggle } = useTheme()
-  const snowOn = useSnow(st => st.on)
+  const snowOn = useSnowShowing()
   const toggleSnow = useSnow(st => st.toggle)
   const ref = useRef()
   const accRef = useRef()
@@ -224,7 +224,7 @@ export default function Topbar({ onMenuClick }) {
                 {theme === 'dark' ? 'Usar o tema claro' : 'Usar o tema escuro'}
               </button>
               {isSnowSeason() && (
-                <button type="button" role="menuitem" className={s.accItem} onClick={toggleSnow}>
+                <button type="button" role="menuitem" className={s.accItem} onClick={() => toggleSnow(snowOn)}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2v20" /><path d="m4.9 7 14.2 10" /><path d="m4.9 17 14.2-10" /><path d="m9 4 3 2 3-2" /><path d="m9 20 3-2 3 2" /></svg>
                   {snowOn ? 'Desligar a neve' : 'Ligar a neve'}
                 </button>

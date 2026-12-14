@@ -9,7 +9,7 @@ import { pageTitle } from './GoTo'
 import ConfirmDialogHost from '../common/ConfirmDialogHost'
 import { useTabletMode, isTabletPath, requestFullscreen } from '../../store/tabletModeStore'
 import Snowfall from './Snowfall'
-import { useSnow, isSnowSeason } from '../../store/snowStore'
+import { useSnowShowing, isSnowSeason } from '../../store/snowStore'
 import styles from './AppLayout.module.css'
 
 export default function AppLayout() {
@@ -17,7 +17,7 @@ export default function AppLayout() {
   const location = useLocation()
   // Modo tablet da Vistoria: sem menu nem barra de cima, tela cheia e tela acesa.
   const tablet = useTabletMode(s => s.on) && isTabletPath(location.pathname)
-  const snow = useSnow(s => s.on)
+  const snow = useSnowShowing()
 
   useEffect(() => {
     if (!tablet) return
@@ -89,7 +89,7 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {/* Natal: neve de 1º/dez a 6/jan; fora do modo tablet da Vistoria */}
+      {/* Natal: neve de 1º/dez a 6/jan ("Ligar a neve" vence o menos movimento do sistema); fora do modo tablet */}
       {snow && !tablet && isSnowSeason() && <Snowfall />}
 
       <ConfirmDialogHost />

@@ -1,25 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 // Neve caindo por cima do app (Natal). Um <canvas> fixo que não pega clique
 // (pointer-events: none), fica abaixo dos menus e janelas, para quando a aba
 // está escondida e não aparece para quem pediu menos movimento no sistema.
 // Nada de chamada à API — custo zero na Cloudflare.
-const REDUCED = '(prefers-reduced-motion: reduce)'
-
+// Quem decide se neva (escolha da pessoa × "menos movimento" do sistema) é
+// `useSnowShowing` em store/snowStore.js — aqui só desenha.
 export default function Snowfall() {
   const ref = useRef(null)
-  // Segue o "menos movimento" do sistema na hora, sem recarregar a página.
-  const [reduced, setReduced] = useState(() => !!window.matchMedia?.(REDUCED).matches)
-  useEffect(() => {
-    const mq = window.matchMedia?.(REDUCED)
-    if (!mq) return
-    const on = e => setReduced(e.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
 
   useEffect(() => {
-    if (reduced) return
     const canvas = ref.current
     const ctx = canvas.getContext('2d')
     let w = 0, h = 0, flakes = [], raf = 0, last = 0
@@ -117,9 +107,7 @@ export default function Snowfall() {
       window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [reduced])
-
-  if (reduced) return null
+  }, [])
   // z-index 5: por cima do conteúdo e do menu lateral, mas ABAIXO da barra de
   // cima (10) — os painéis dela (sininho, conta, "Ir para") ficam limpos.
   return (

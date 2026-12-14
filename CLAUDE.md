@@ -341,7 +341,9 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   Testes: `security-center-e2e.mjs` e `google-alerts-e2e.mjs` (grupo MOCK_GMAIL, `POST /__mock/alerts`; `/__mock/cron` aceita `hour`).
 - **Neve de Natal** (14/12/2026, pedido do Luiz): `components/layout/Snowfall.jsx` (canvas fixo, `pointer-events: none`, z-index 5 =
   abaixo da barra de cima, sem chamada à API, para com a aba escondida e com "menos movimento") montado no `AppLayout`; só de 1º/dez
-  a 6/jan (`isSnowSeason` em `store/snowStore.js`), fora do modo tablet; "Desligar a neve" no menu da conta (localStorage `uniflow-neve`).
+  a 6/jan (`isSnowSeason` em `store/snowStore.js`), fora do modo tablet; "Ligar/Desligar a neve" no menu da conta (localStorage `uniflow-neve`).
+  Sem escolha segue o "menos movimento" do sistema (efeitos de animação do Windows desligados = sem neve — era o PC do Luiz);
+  **"Ligar a neve" vence o sistema** (decisão do Luiz, 14/12/2026; `useSnowShowing`).
 - **Menu "Administração" virou grupo** (08/12/2026, pedido do Luiz): "Usuários e configurações" (= /admin, Super Admin/Auditor) +
   Apps aprovados, Segurança e Ativos e riscos (saíram do grupo Gestão; cada um aparece pela permissão do módulo, como antes). Os endereços
   continuam `/gestao/apps|seguranca|ativos` (links já gravados no sininho). `ADMIN_PATHS` no `Sidebar.jsx`.
