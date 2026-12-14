@@ -32,7 +32,7 @@ próprio Cloudflare, configurado em `wrangler.jsonc`:
 ## Backend (`server/src/`)
 
 - **`worker.js`** — monta todas as rotas (`app.route('/api/x', xRoutes)`) e
-  exporta o `scheduled()` (os 4 cron jobs — ver `docs/DEPLOY.md`).
+  exporta o `scheduled()` (os 5 cron jobs — ver `docs/DEPLOY.md`).
 - **`db.js`** — fábrica `createDb(env)` que embrulha o binding nativo `env.DB`
   do D1 num shape mais simples (`db.prepare(sql).get/all/run(...)`,
   `db.scalar(...)`, `db.batch([...])`). Toda rota recebe essa instância via

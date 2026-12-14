@@ -67,5 +67,5 @@ Os arquivos dessa época (`render.yaml`, `railway.toml`, `start.bat` e um
 - [`docs/BANCO_DE_DADOS.md`](docs/BANCO_DE_DADOS.md) — todas as tabelas, o que cada uma guarda, como migrar
 - [`docs/FUNCIONALIDADES.md`](docs/FUNCIONALIDADES.md) — cada módulo/tela do sistema, o que faz e onde mexer
 - [`docs/INTEGRACOES.md`](docs/INTEGRACOES.md) — GLPI, Google (login/Drive/Gmail), e-mail — segredos e configuração
-- [`docs/DEPLOY.md`](docs/DEPLOY.md) — checklist de deploy, cron jobs, limites do plano Free
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — manual de publicação: publicar, o que fazer quando dá erro, voltar atrás, crons e limites do plano Free
 - [`docs/LICOES_APRENDIDAS.md`](docs/LICOES_APRENDIDAS.md) — bugs reais já resolvidos e porquês de decisões não óbvias — leia antes de "consertar" algo que parece estranho
