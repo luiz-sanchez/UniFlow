@@ -13,6 +13,11 @@ export function startSnow() {
   canvas.setAttribute('aria-hidden', 'true')
   canvas.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none'
   document.body.appendChild(canvas)
+  // brilho quente (dourado/vermelho) subindo do chão — tira o "frio" do azul
+  const warm = document.createElement('div')
+  warm.setAttribute('aria-hidden', 'true')
+  warm.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 55% at 50% 105%, rgba(255,170,60,.22), rgba(214,55,63,.10) 45%, transparent 70%)'
+  document.body.appendChild(warm)
   const ctx = canvas.getContext('2d')
   let w = 0, h = 0, flakes = [], raf = 0, last = 0
 
@@ -35,6 +40,7 @@ export function startSnow() {
     const want = Math.min(160, Math.round((w * h) / 12000))
     while (flakes.length < want) flakes.push(make(true))
     flakes.length = want
+    makeHills()
   }
   function crystal(f) {
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.beginPath()
@@ -47,10 +53,29 @@ export function startSnow() {
     }
     ctx.stroke(); ctx.restore()
   }
+  // neve acumulada embaixo: morrinhos brancos (desenhados a cada quadro, por baixo dos flocos)
+  let hills = []
+  function makeHills() {
+    hills = []
+    for (let x = -60; x < w + 120; x += 90 + Math.random() * 90) hills.push([x, 8 + Math.random() * 10])
+  }
+  function ground() {
+    const g = ctx.createLinearGradient(0, h - 26, 0, h)
+    g.addColorStop(0, 'rgba(244,248,251,.92)'); g.addColorStop(1, 'rgba(214,228,240,.95)')
+    ctx.fillStyle = g
+    ctx.beginPath(); ctx.moveTo(0, h)
+    ctx.lineTo(-60, h - hills[0][1])
+    for (let i = 1; i < hills.length; i++) {
+      const [x0, y0] = hills[i - 1], [x1, y1] = hills[i]
+      ctx.quadraticCurveTo(x0 + (x1 - x0) / 2, h - Math.max(y0, y1) - 7, x1, h - y1)
+    }
+    ctx.lineTo(w + 120, h); ctx.closePath(); ctx.fill()
+  }
   function frame(t) {
     raf = requestAnimationFrame(frame)
     const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t
     ctx.clearRect(0, 0, w, h)
+    ground()
     ctx.lineWidth = 1.1; ctx.lineCap = 'round'
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i]

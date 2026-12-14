@@ -58,7 +58,7 @@ function dotTexture() {
   return t
 }
 
-export function createLogoScene(canvas, { light = false } = {}) {
+export function createLogoScene(canvas, { light = false, xmas = false } = {}) {
   // tema claro (Início do app no modo claro): fundo névoa, anel azul da logo, sem brilho de bloom
   const BG = light ? 0xe9f1f6 : 0x01070d
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -111,6 +111,52 @@ export function createLogoScene(canvas, { light = false } = {}) {
   const ringGroup = new THREE.Group()
   ringGroup.add(ringTrack, ring)
   scene.add(ringGroup)
+
+  // Natal: guirlanda de pinheiro atrás do anel + lâmpadas coloridas que piscam
+  // (cor sem tone mapping = o bloom faz o brilho, como no anel)
+  const bulbs = []
+  if (xmas) {
+    const pineMat = new THREE.MeshStandardMaterial({ color: light ? 0x2f8a52 : 0x1d6b3e, roughness: 0.85, metalness: 0 })
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.15, 14, 220), pineMat)
+    wreath.position.z = -0.08
+    ringGroup.add(wreath)
+    // "agulhas": raminhos curtos espalhados em volta da guirlanda
+    const sprig = new THREE.ConeGeometry(0.06, 0.3, 5)
+    const sprigMat = new THREE.MeshStandardMaterial({ color: light ? 0x3fa866 : 0x2a8a50, roughness: 0.8 })
+    const sprigs = new THREE.InstancedMesh(sprig, sprigMat, 360)
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1)
+    for (let i = 0; i < 360; i++) {
+      const a = (i / 360) * Math.PI * 2 + Math.random() * 0.02
+      const off = (Math.random() - 0.5) * 0.24, oz = (Math.random() - 0.5) * 0.2
+      v.set(Math.cos(a) * (2.55 + off), Math.sin(a) * (2.55 + off), -0.08 + oz)
+      e.set(Math.random() * Math.PI, Math.random() * Math.PI, a + Math.PI / 2 + (Math.random() - 0.5) * 1.2)
+      q.setFromEuler(e); m.compose(v, q, sc); sprigs.setMatrixAt(i, m)
+    }
+    ringGroup.add(sprigs)
+    const COLORS = [0xff3b46, 0xffc23d, 0x3ddc84, 0x3fa2ff]
+    const bulbGeo = new THREE.SphereGeometry(0.075, 14, 10)
+    const N = 32
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2
+      const base = new THREE.Color(COLORS[i % 4])
+      const mat = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(light ? 1 : 2.2), toneMapped: false })
+      const b = new THREE.Mesh(bulbGeo, mat)
+      b.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, 0.12)
+      ringGroup.add(b)
+      bulbs.push({ mat, base, phase: (i % 4) * 1.6 + Math.random() * 0.4 })
+    }
+    // bolinhas vermelhas (frutinhas) entre as lâmpadas
+    const berryMat = new THREE.MeshStandardMaterial({ color: 0xc8202c, roughness: 0.35 })
+    const berryGeo = new THREE.SphereGeometry(0.055, 10, 8)
+    for (let i = 0; i < N; i++) {
+      const a = ((i + 0.5) / N) * Math.PI * 2
+      for (const d of [-0.05, 0.06]) {
+        const berry = new THREE.Mesh(berryGeo, berryMat)
+        berry.position.set(Math.cos(a + d * 0.3) * (2.55 + d), Math.sin(a + d * 0.3) * (2.55 + d), 0.1)
+        ringGroup.add(berry)
+      }
+    }
+  }
 
   // poeira no ar: pontos finos que dão profundidade quando a câmera passa
   const dustCount = 260
@@ -175,6 +221,11 @@ export function createLogoScene(canvas, { light = false } = {}) {
     }
     ring.rotation.z = Math.PI / 2
 
+    // lâmpadas da guirlanda: piscam devagar, cada cor num ritmo
+    for (const b of bulbs) {
+      const k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(pose.time * 1.7 + b.phase))
+      b.mat.color.copy(b.base).multiplyScalar((light ? 1 : 2.2) * k)
+    }
     dust.rotation.y = pose.time * 0.012 + pose.rotY * 0.05
     dust.position.y = pose.scroll * 0.35
     camera.position.x = pose.x * -0.08

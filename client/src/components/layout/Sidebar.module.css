@@ -214,3 +214,4 @@
 /* Natal: gorro na logo */
 .logoMark { position: relative; }
 .logoHat { top: -9px; right: -9px; transform: rotate(20deg); }
+.logo { position: relative; }

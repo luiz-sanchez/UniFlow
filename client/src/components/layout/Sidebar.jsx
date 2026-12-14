@@ -9,7 +9,7 @@ import { currentMonth, monthLabel } from '../../utils/months'
 import CreateBoardModal from '../board/CreateBoardModal'
 import ArchivedBoardsModal from '../board/ArchivedBoardsModal'
 import { useSnowShowing, isSnowSeason } from '../../store/snowStore'
-import { SantaHat } from './Christmas'
+import { SantaHat, SnowCap, ChristmasTree } from './Christmas'
 import s from './Sidebar.module.css'
 
 function IconHome() {
@@ -418,6 +418,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
 
         {/* Logo */}
         <Link to="/" className={s.logo} aria-label="UniFlow — ir para o Início">
+          {xmas && <SnowCap />}
           <div className={s.logoMark}>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
               <path d="M10 2L16 6V14L10 18L4 14V6L10 2Z" stroke="white" strokeWidth="1.5" strokeLinejoin="round"/>
@@ -962,6 +963,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
           )}
         </div>
         )}
+
+        {/* Natal: árvore no espaço vazio acima do rodapé (só com o menu aberto) */}
+        {xmas && showLabels && <ChristmasTree />}
 
         {/* Footer */}
         <div className={s.footer}>

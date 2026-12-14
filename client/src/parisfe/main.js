@@ -91,7 +91,7 @@ sections.forEach(s => (s.classList.contains('value') || s.classList.contains('xm
 
 // ── cena 3D (com plano B em SVG se o aparelho não tiver WebGL) ──
 let scene = null
-try { scene = createLogoScene($('scene'), { light }) } catch (e) {
+try { scene = createLogoScene($('scene'), { light, xmas: isSnowSeason() }) } catch (e) {
   console.warn('WebGL indisponível, usando a logo plana:', e)
   $('scene').hidden = true
   $('fallback').hidden = false

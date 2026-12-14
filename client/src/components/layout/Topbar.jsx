@@ -10,7 +10,7 @@ import { parseDbTimestamp } from '../../utils/formatDuration'
 import GoTo from './GoTo'
 import ReportPhishingModal from '../security/ReportPhishingModal'
 import { useSnow, useSnowShowing, isSnowSeason } from '../../store/snowStore'
-import { ChristmasLights, SantaHat } from './Christmas'
+import { ChristmasLights, SantaHat, SnowCap } from './Christmas'
 import s from './Topbar.module.css'
 
 function IconMenu() {
@@ -127,7 +127,7 @@ export default function Topbar({ onMenuClick }) {
 
   return (
     <header className={s.topbar}>
-      {xmas && <ChristmasLights />}
+      {xmas && <><SnowCap /><ChristmasLights /></>}
       {/* Hamburger – mobile only */}
       <button className={`btn btn-icon ${s.menuBtn}`} onClick={onMenuClick} aria-label="Abrir menu">
         <IconMenu />
