@@ -149,6 +149,10 @@ No navegador do app: `localStorage.setItem('token', ...)` em `127.0.0.1`. **Rein
   solucionados no GLPI ("Chamado duplicado. Tratado no chamado #X") e saem da Agenda; salas somadas na descrição do que fica.
   Novos repetidos nem viram evento (`glpi_duplicate_tickets`). Botões em Admin → GLPI; opção permanente `glpi_dup_auto`
   (desligada por padrão). "Solucionar retroativos": eventos que já passaram.
+  **16/12/2026**: "Re:/RES:/ENC:/Fwd:/TR:" no começo do título também são ignorados (resposta de e-mail virava chamado novo e escapava —
+  #20150 × #20757 jaleco). Aviso "Uma reserva foi alterada" traz o valor ANTIGO entre parênteses no fim da linha: o parser tira da sala e o
+  `glpiSync` usa o assunto do chamado quando o título é "<assunto> (…)". Reservas DIFERENTES no sistema (outro `view_entry.php?id=`) que foram
+  criadas iguais e depois mudadas de data (#21192/#21251, #21322/#21328) NÃO são duplicata — decisão do solicitante. Teste: `test-dups3.mjs`.
 - Chamados de feriado em massa (centenas, 2 levas de horário) são criados por algum sistema de reservas — origem ainda não investigada.
 
 ## Outras funcionalidades que existem (para não reinventar)

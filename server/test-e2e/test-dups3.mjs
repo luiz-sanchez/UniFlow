@@ -50,4 +50,26 @@ check('mesmo título em OUTRO ano não é repetição', !outro.duplicate)
 let d = 'Sala: 00 - Principal - SALA 001 · Término: 23:15 - 2027-01-01 · Importado do chamado GLPI #1'
 d = mergeRooms(d, ['02 - Centro - SALA 101']); d = mergeRooms(d, ['01 - SEDE - SALA 001'])
 check('salas somadas sem repetir (2)', roomsOf(d).length === 2 && /^Salas \(2\):/.test(d))
+// dez/2026: resposta de e-mail vira chamado com "Re:" na frente (#20150 × #20757)
+check('"Re:"/"RES: RES:"/"ENC:"/"Fwd:" saem do título', ['Re: Estrutura - Cerimônia do jaleco', 'RES: RES: Estrutura - Cerimônia do jaleco', 'ENC: Estrutura - Cerimônia do jaleco', 'Fwd:Estrutura - Cerimônia do jaleco'].every(t => normTitle(t) === normTitle('Estrutura - Cerimônia do jaleco')))
+const jaleco = groupDuplicates([
+  E(20150, 'Estrutura - Cerimônia do jaleco', '2026-12-12', '09:00', 'SEDE - A', '15:00'),
+  E(20757, 'Re: Estrutura - Cerimônia do jaleco', '2026-12-12', '09:00', 'SEDE - A', '15:00'),
+])
+check('jaleco: 20150 fica, 20757 ("Re:") a solucionar', jaleco.length === 1 && jaleco[0].keep.glpi_ticket_id === 20150 && jaleco[0].duplicates[0]?.glpi_ticket_id === 20757)
+check('"Reserva" no começo do título NÃO é cortado', normTitle('Reserva de material') === 'reserva de material')
+
+// Reserva alterada: o valor antigo vem entre parênteses e não pode ir pra Agenda
+const { parseReservationDescription } = await import('../src/lib/glpiParser.js')
+const alterada = parseReservationDescription({ id: 1, name: 'EVENTO | EXPO TECH & ENGINEERING', content: [
+  'Uma reserva foi alterada, veja os detalhes:',
+  'Nome da reserva: EVENTO | EXPO TECH & ENGINEERING (MONTAGEM | EXPO TECH & ENGINEERING)',
+  'Sala: 02 - Prédio Centro - 00 - ARENA DE EVENTOS (02 - Prédio Centro - 00 - MEZANINO)',
+  'Início: 08:00 - sábado, 22 de maio de 2027 (13:00 - sexta, 21 de maio de 2027)',
+  'Término: 12:00 - sábado, 22 de maio de 2027 (22:00 - sexta, 21 de maio de 2027)',
+].join('<br>') })
+check('alterada: data/hora novas (22/05 08:00 → 12:00)', alterada?.event_date === '2027-05-22' && alterada?.event_time === '08:00' && alterada?.end?.time === '12:00')
+check('alterada: sala nova, sem a antiga', alterada?.location === '02 - Prédio Centro - 00 - ARENA DE EVENTOS')
+const nova = parseReservationDescription({ id: 2, name: 'X', content: 'Uma reserva foi efectuada, detalhes:<br>Nome da reserva: Lançamento (UniFECAF Day 2026)<br>Sala: AUDITÓRIO 1<br>Início: 18:00 - quinta, 03 de dezembro de 2026' })
+check('reserva NOVA mantém parênteses do título', nova?.title === 'Lançamento (UniFECAF Day 2026)')
 process.exit(ok ? 0 : 1)

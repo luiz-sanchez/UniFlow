@@ -107,7 +107,10 @@ export async function runGlpiSync(env, db, { max = 30 } = {}) {
     if (parsed.end) extra.push(`Término: ${parsed.end.time} - ${parsed.end.date}`)
     extra.push(`Importado do chamado GLPI #${ticket.id}`)
 
-    const title = parsed.title || ticket.name || `Chamado GLPI #${ticket.id}`
+    // Reserva alterada com nome trocado: "Nome da reserva: NOVO (ANTIGO)", e o
+    // assunto do chamado é só o NOVO → fica o assunto.
+    const subject = String(ticket.name || '').trim()
+    const title = (subject && parsed.title?.startsWith(`${subject} (`) ? subject : parsed.title) || subject || `Chamado GLPI #${ticket.id}`
     const description = extra.join(' · ')
 
     // Se um parser novo reconheceu um chamado que antes tinha ficado em

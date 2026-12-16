@@ -90,6 +90,12 @@ function parseDateTimeLine(line) {
 // ── Formato A ────────────────────────────────────────────────────────────
 function parseFormatA(lines) {
   let start = null, end = null, location = null, title = null
+  // "Uma reserva foi alterada": o valor ANTIGO de cada campo mudado vem entre
+  // parênteses no fim ("Sala: A (B)"). Fica só o novo — senão a lista de salas
+  // da Agenda leva a antiga junto. (O título é acertado no glpiSync, comparando
+  // com o assunto do chamado: título de verdade também pode ter parênteses.)
+  const altered = lines.some(l => /reserva foi alterada/i.test(l))
+  const current = v => (altered ? v.replace(/\s*\([^()]*\)\s*$/, '') : v).trim()
 
   for (const line of lines) {
     const inicio = line.match(/^In[ií]cio:\s*(.+)$/i)
@@ -99,7 +105,7 @@ function parseFormatA(lines) {
     if (termino) end = parseDateTimeLine(termino[1])
 
     const sala = line.match(/^Sala:\s*(.+)$/i)
-    if (sala) location = sala[1].trim()
+    if (sala) location = current(sala[1])
 
     const nome = line.match(/^Nome da reserva:\s*(.+)$/i)
     if (nome) title = nome[1].trim()

@@ -16,7 +16,11 @@ const stripAccents = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '')
 // Reserva - X" é cópia do original "X"; às vezes vem um sufixo entre
 // parênteses "(PRÉ RESERVA - ...)" ou "(FERIADO)", ou " - Feriado", ou
 // "FERIADO - " na frente. Compara sem acento e sem esses enfeites.
+// Resposta/encaminhamento de e-mail vira chamado novo com "Re:"/"RES:"/"ENC:"/
+// "Fwd:" na frente (ex.: "Re: Estrutura - Cerimônia do jaleco", dez/2026) — sai
+// também, mesmo repetido ("RES: RES: X").
 export const normTitle = t => stripAccents(normText(t))
+  .replace(/^(?:(?:re|res|enc|fw|fwd|tr)\s*:\s*)+/, '')
   .replace(/^nova reserva\s*[-–]\s*/, '')
   .replace(/^feriado\s*[-–]\s*/, '')   // "FERIADO - Tiradentes" = "Tiradentes - Feriado"
   .replace(/\s*\([^)]*\)\s*$/, '')
